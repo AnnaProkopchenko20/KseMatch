@@ -15,6 +15,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using KSEMatch.Application.Services;
+using KSEMatch.Application.Settings;
+using KSEMatch.Infrastructure.Configuration;
+using KSEMatch.TestSupport;
+using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.Repositories;
+using System.Security.Cryptography.X509Certificates;
 
 namespace KSEMatch.Web.IntegrationTests;
 
@@ -26,6 +34,10 @@ public sealed class LoginWebFactory : WebApplicationFactory<Program>
     private readonly RSA wrongRsa = RSA.Create(2048);
     public readonly TestClock Clock = new();
     public string Email { get; set; } = "tester@kse.org.ua";
+    public string Subject { get; set; } = "google-subject-1";
+    public MemoryEventFlowStore? EventStore { get; set; }
+    public IXmlRepository? KeyRepository { get; set; }
+    public X509Certificate2? KeyCertificate { get; set; }
     public string HostedDomain { get; set; } = "kse.org.ua";
     public bool Verified { get; set; } = true;
     public bool OmitEmailVerification { get; set; }
@@ -51,6 +63,20 @@ public sealed class LoginWebFactory : WebApplicationFactory<Program>
         }).AddInMemoryCollection(ConfigurationOverrides));
         builder.ConfigureTestServices(services =>
         {
+            services.AddSingleton<TimeProvider>(Clock);
+            if (EventStore is not null)
+            {
+                services.AddSingleton<IOptions<DatabaseSettings>>(Options.Create(new DatabaseSettings { ConnectionString = "test-only" }));
+                services.AddSingleton<IEventFlowStore>(EventStore);
+                services.Configure<EventFlowSettings>(o => o.SlackWorkspaceUrl = "https://example-kse.slack.com");
+            }
+            if (KeyRepository is not null)
+            {
+                services.AddHostedService<KSEMatch.Infrastructure.Security.KeyRingValidationService>();
+                services.AddDataProtection().SetApplicationName("KSEMatch:Integration")
+                    .ProtectKeysWithCertificate(KeyCertificate!)
+                    .AddKeyManagementOptions(o => o.XmlRepository = KeyRepository);
+            }
             services.PostConfigure<CookieAuthenticationOptions>(AuthenticationDefaults.SessionScheme, options => options.TimeProvider = Clock);
             services.PostConfigure<OpenIdConnectOptions>(AuthenticationDefaults.GoogleScheme, options =>
             {
@@ -90,7 +116,7 @@ public sealed class LoginWebFactory : WebApplicationFactory<Program>
     {
         var claims = new List<Claim>
         {
-            new("sub", "google-subject-1"), new("email", Email),
+            new("sub", Subject), new("email", Email),
             new("hd", HostedDomain), new("nonce", WrongNonce ? "attacker-nonce" : Nonce)
         };
         if (!OmitEmailVerification)

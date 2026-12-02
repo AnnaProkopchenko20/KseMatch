@@ -6,24 +6,24 @@ namespace KSEMatch.Web.IntegrationTests;
 
 public class LoginFlowTests
 {
-    private static async Task<string> AntiforgeryToken(HttpClient client, string page)
+    internal static async Task<string> AntiforgeryToken(HttpClient client, string page)
     {
         var html = await client.GetStringAsync(page);
         return ReadRequestToken(html);
     }
 
-    private static string ReadRequestToken(string html)
+    internal static string ReadRequestToken(string html)
     {
         var match = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
         Assert.True(match.Success, "Page must supply a real antiforgery token.");
         return WebUtility.HtmlDecode(match.Groups[1].Value);
     }
 
-    private static async Task<Uri> StartLogin(LoginWebFactory factory, HttpClient client, string? csrfToken = null)
+    private static async Task<Uri> StartLogin(LoginWebFactory factory, HttpClient client, string? csrfToken = null, bool remember = false)
     {
         var token = csrfToken ?? await AntiforgeryToken(client, "/login");
         var response = await client.PostAsync("/login?handler=Google", new FormUrlEncodedContent(new Dictionary<string, string>
-        { ["__RequestVerificationToken"] = token }));
+        { ["__RequestVerificationToken"] = token, ["RememberDevice"] = remember.ToString() }));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var url = response.Headers.Location!;
         var query = QueryHelpers.ParseQuery(url.Query);
@@ -31,9 +31,9 @@ public class LoginFlowTests
         return url;
     }
 
-    private static async Task<HttpResponseMessage> CompleteLogin(LoginWebFactory factory, HttpClient client, string? csrfToken = null)
+    internal static async Task<HttpResponseMessage> CompleteLogin(LoginWebFactory factory, HttpClient client, string? csrfToken = null, bool remember = false)
     {
-        var url = await StartLogin(factory, client, csrfToken);
+        var url = await StartLogin(factory, client, csrfToken, remember);
         var state = QueryHelpers.ParseQuery(url.Query)["state"].ToString();
         return await client.GetAsync(QueryHelpers.AddQueryString("/signin-google", new Dictionary<string, string?>
         { ["code"] = "test-authorization-code", ["state"] = state }));
@@ -172,7 +172,7 @@ public class LoginFlowTests
         using var factory = new LoginWebFactory(); using var client = factory.Browser();
         await CompleteLogin(factory, client);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/account")).StatusCode);
-        factory.Clock.Advance(TimeSpan.FromHours(2));
+        factory.Clock.Advance(TimeSpan.FromHours(13));
         Assert.Equal("/login", (await client.GetAsync("/account")).Headers.Location!.OriginalString);
     }
 

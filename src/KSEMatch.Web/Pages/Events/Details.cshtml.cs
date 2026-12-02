@@ -1,0 +1,52 @@
+using KSEMatch.Application.Models;
+using KSEMatch.Application.Services.Implementation;
+using Microsoft.AspNetCore.Mvc;
+
+namespace KSEMatch.Web.Pages.Events;
+
+public sealed class DetailsModel : EventPageModel
+{
+    public CommunityEvent Event { get; private set; } = null!;
+    public IReadOnlyList<PublicProfile> People { get; private set; } = [];
+    public bool Interested { get; private set; }
+    public bool CanCheckIn { get; private set; }
+    public Guid CurrentUserId => ActorId;
+    public bool CanJoin => !Event.IsCancelled && Event.StartsAt > Clock.GetUtcNow();
+    public string? Error { get; private set; }
+
+    public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken ct)
+    {
+        var result = await LoadAsync(id, ct);
+        if (result is not null) return result;
+        await Store.RecordUsageAsync(ActorId, id, "event_opened", Clock.GetUtcNow(), ct);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostInterestAsync(Guid id, bool interested, CancellationToken ct)
+    {
+        if (RequireDatabase() is { } unavailable) return unavailable;
+        var result = await HttpContext.RequestServices.GetRequiredService<EventFlowService>().SetInterestAsync(ActorId, id, interested, ct);
+        if (result.Success) return RedirectToPage(new { id });
+        Error = result.Error;
+        return await LoadAsync(id, ct) ?? Page();
+    }
+
+    public async Task<IActionResult> OnPostContactAsync(Guid id, Guid personId, CancellationToken ct)
+    {
+        if (RequireDatabase() is { } unavailable) return unavailable;
+        var url = await HttpContext.RequestServices.GetRequiredService<EventFlowService>().ContactAsync(ActorId, id, personId, ct);
+        return url is null ? NotFound() : Redirect(url);
+    }
+
+    private async Task<IActionResult?> LoadAsync(Guid id, CancellationToken ct)
+    {
+        if (RequireDatabase() is { } unavailable) return unavailable;
+        var item = await Store.GetEventAsync(id, ct);
+        if (item is null || !item.IsPublished) return NotFound();
+        Event = item;
+        People = await Store.InterestedPeopleAsync(id, ct);
+        Interested = await Store.HasInterestAsync(ActorId, id, true, ct);
+        CanCheckIn = await Store.HasInterestAsync(ActorId, id, false, ct);
+        return null;
+    }
+}

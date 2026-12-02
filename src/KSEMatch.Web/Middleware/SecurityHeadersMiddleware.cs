@@ -1,6 +1,9 @@
+using KSEMatch.Application.Settings;
+using Microsoft.Extensions.Options;
+
 namespace KSEMatch.Web.Middleware;
 
-public sealed class SecurityHeadersMiddleware(RequestDelegate next, IHostEnvironment environment)
+public sealed class SecurityHeadersMiddleware(RequestDelegate next, IHostEnvironment environment, IOptions<EventFlowSettings> eventSettings)
 {
     public Task InvokeAsync(HttpContext context)
     {
@@ -12,7 +15,9 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IHostEnviron
         headers["Referrer-Policy"] = "no-referrer";
         // form-action includes Google's account chooser because browsers apply
         // this policy to the redirect following our login form POST, too.
-        headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'none'; connect-src 'none'; form-action 'self' https://accounts.google.com; base-uri 'none'; frame-ancestors 'none'; object-src 'none'";
+        var slackOrigin = eventSettings.Value.SlackConfigured
+            ? " " + new Uri(eventSettings.Value.SlackWorkspaceUrl).GetLeftPart(UriPartial.Authority) + " https://app.slack.com https://slack.com" : "";
+        headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'none'; connect-src 'none'; form-action 'self' https://accounts.google.com" + slackOrigin + "; base-uri 'none'; frame-ancestors 'none'; object-src 'none'";
         headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
         if (!environment.IsDevelopment()) headers.StrictTransportSecurity = "max-age=31536000";
         return next(context);

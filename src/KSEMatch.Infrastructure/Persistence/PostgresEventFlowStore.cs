@@ -1,0 +1,104 @@
+using KSEMatch.Application.Models;
+using KSEMatch.Application.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace KSEMatch.Infrastructure.Persistence;
+
+public sealed class PostgresEventFlowStore(KseMatchDbContext db) : IEventFlowStore
+{
+    public async Task<UserAccount> GetOrCreateUserAsync(string issuer, string subject, DateTimeOffset now, CancellationToken ct = default)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO ksematch."Users" ("Id", "GoogleIssuer", "GoogleSubject", "DisplayName", "SlackMemberId", "IsPublished", "IsDisabled", "SessionVersion", "CreatedAt")
+            VALUES ({Guid.NewGuid()}, {issuer}, {subject}, '', '', false, false, 0, {now})
+            ON CONFLICT ("GoogleIssuer", "GoogleSubject") DO NOTHING
+            """, ct);
+        return await db.Users.AsNoTracking().SingleAsync(x => x.GoogleIssuer == issuer && x.GoogleSubject == subject, ct);
+    }
+
+    public Task<UserAccount?> GetUserAsync(Guid userId, CancellationToken ct = default) =>
+        db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == userId, ct);
+
+    public async Task SaveProfileAsync(Guid userId, ProfileInput input, DateTimeOffset now, CancellationToken ct = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.Users.Where(x => x.Id == userId).ExecuteUpdateAsync(s => s
+            .SetProperty(x => x.DisplayName, input.DisplayName).SetProperty(x => x.SlackMemberId, input.SlackMemberId)
+            .SetProperty(x => x.IsPublished, input.Publish)
+            .SetProperty(x => x.PublicationAcceptedAt, x => input.Publish ? x.PublicationAcceptedAt ?? now : null), ct);
+        if (!input.Publish)
+            await db.Interests.Where(x => x.UserId == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, false), ct);
+        await transaction.CommitAsync(ct);
+    }
+
+    public async Task RevokeSessionsAsync(Guid userId, CancellationToken ct = default) =>
+        await db.Users.Where(x => x.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.SessionVersion, x => x.SessionVersion + 1), ct);
+
+    public async Task DeleteUserAsync(Guid userId, CancellationToken ct = default) =>
+        await db.Users.Where(x => x.Id == userId).ExecuteDeleteAsync(ct);
+
+    public async Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default) =>
+        await db.Events.AsNoTracking().Where(e => e.IsPublished && (past ? e.EndsAt <= now : e.EndsAt > now))
+            .OrderBy(e => e.StartsAt).Select(e => new EventSummary(e,
+                db.Interests.Count(i => i.EventId == e.Id && i.IsActive && db.Users.Any(u => u.Id == i.UserId && u.IsPublished && !u.IsDisabled)),
+                db.Interests.Any(i => i.UserId == userId && i.EventId == e.Id && i.IsActive)))
+            .ToListAsync(ct);
+
+    public Task<CommunityEvent?> GetEventAsync(Guid eventId, CancellationToken ct = default) =>
+        db.Events.AsNoTracking().SingleOrDefaultAsync(x => x.Id == eventId, ct);
+
+    public async Task<IReadOnlyList<PublicProfile>> InterestedPeopleAsync(Guid eventId, CancellationToken ct = default) =>
+        await (from user in db.Users.AsNoTracking()
+               join interest in db.Interests on user.Id equals interest.UserId
+               where interest.EventId == eventId && interest.IsActive && user.IsPublished && !user.IsDisabled
+               orderby user.DisplayName
+               select new PublicProfile(user.Id, user.DisplayName, user.SlackMemberId)).ToListAsync(ct);
+
+    public Task<bool> HasInterestAsync(Guid userId, Guid eventId, bool activeOnly, CancellationToken ct = default) =>
+        db.Interests.AnyAsync(x => x.UserId == userId && x.EventId == eventId && (!activeOnly || x.IsActive), ct);
+
+    public async Task SetInterestAsync(Guid userId, Guid eventId, bool active, DateTimeOffset now, CancellationToken ct = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // PostgreSQL resolves concurrent clicks atomically. Unchanged requests produce no metric.
+        var changed = active
+            ? await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO ksematch."Interests" ("UserId", "EventId", "IsActive", "JoinedAt")
+                SELECT {userId}, {eventId}, true, {now}
+                FROM ksematch."Events" e, ksematch."Users" u
+                WHERE e."Id" = {eventId} AND e."IsPublished" AND NOT e."IsCancelled" AND e."StartsAt" > {now}
+                  AND u."Id" = {userId} AND u."IsPublished" AND NOT u."IsDisabled"
+                ON CONFLICT ("UserId", "EventId") DO UPDATE SET "IsActive" = true
+                WHERE NOT "Interests"."IsActive"
+                """, ct)
+            : await db.Interests.Where(x => x.UserId == userId && x.EventId == eventId && x.IsActive)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, false), ct);
+        if (changed > 0) await RecordUsageAsync(userId, eventId, active ? "interest_joined" : "interest_withdrawn", now, ct);
+        await transaction.CommitAsync(ct);
+    }
+
+    public async Task RecordUsageAsync(Guid userId, Guid? eventId, string action, DateTimeOffset now, CancellationToken ct = default)
+    {
+        if (action is "events_opened" or "event_opened")
+            await db.Users.Where(x => x.Id == userId && x.FirstLookingAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.FirstLookingAt, now), ct);
+        db.UsageEvents.Add(new UsageEvent { Id = Guid.NewGuid(), UserId = userId, EventId = eventId, Action = action, OccurredAt = now });
+        await db.SaveChangesAsync(ct);
+    }
+
+    public Task<EventCheckIn?> GetCheckInAsync(Guid userId, Guid eventId, CancellationToken ct = default) =>
+        db.CheckIns.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId && x.EventId == eventId, ct);
+
+    public async Task SaveCheckInAsync(EventCheckIn value, CancellationToken ct = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO ksematch."CheckIns" ("UserId", "EventId", "Contacted", "FirstContactDate", "Agreed", "AttendedTogether", "Helped", "UpdatedAt")
+            VALUES ({value.UserId}, {value.EventId}, {value.Contacted}, {value.FirstContactDate}, {value.Agreed}, {value.AttendedTogether}, {value.Helped}, {value.UpdatedAt})
+            ON CONFLICT ("UserId", "EventId") DO UPDATE SET "Contacted" = EXCLUDED."Contacted", "FirstContactDate" = EXCLUDED."FirstContactDate",
+            "Agreed" = EXCLUDED."Agreed", "AttendedTogether" = EXCLUDED."AttendedTogether", "Helped" = EXCLUDED."Helped", "UpdatedAt" = EXCLUDED."UpdatedAt"
+            """, ct);
+        await RecordUsageAsync(value.UserId, value.EventId, "checkin_saved", value.UpdatedAt, ct);
+        await transaction.CommitAsync(ct);
+    }
+}

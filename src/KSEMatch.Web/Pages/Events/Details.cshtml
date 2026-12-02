@@ -1,0 +1,35 @@
+@page "/events/{id:guid}"
+@model KSEMatch.Web.Pages.Events.DetailsModel
+@{ ViewData["Title"] = Model.Event.Title; }
+<section class="flow-section"><div class="container">
+    <a class="back-link" asp-page="/Events/Index">Back to events</a>
+    <div class="event-detail-grid"><article class="flow-card">
+        @if (!string.IsNullOrWhiteSpace(Model.Event.ImagePath)) { <img class="detail-cover" src="@Model.Event.ImagePath" alt="Event announcement" /> }
+        <p class="eyebrow">@(Model.Event.IsCancelled ? "CANCELLED EVENT" : "FIND COMPANY")</p><h1>@Model.Event.Title</h1>
+        <dl class="event-facts"><dt>When</dt><dd>@EventDisplay.When(Model.Event.StartsAt) – @EventDisplay.When(Model.Event.EndsAt)</dd><dt>Where</dt><dd>@Model.Event.Location</dd></dl>
+        <p class="event-description">@Model.Event.Description</p>
+        @if (Uri.TryCreate(Model.Event.SourceUrl, UriKind.Absolute, out var source) && source.Scheme == "https") { <a class="text-link" href="@source.AbsoluteUri" rel="noreferrer">Official event information / registration ↗</a> }
+        <p class="caption">Marking interest on KSEMatch does not register you with the event organiser.</p>
+    </article><aside class="flow-card">
+        <h2>Find your company</h2><p>Marking interest makes your published profile visible in this event's companion list.</p>
+        @if (Model.Error is not null) { <p class="notice validation-message" role="alert">@Model.Error <a asp-page="/Profile">Edit profile</a></p> }
+        <div class="button-row">
+        @if (Model.Interested) { <form method="post" asp-page-handler="Interest"><input type="hidden" name="interested" value="false" /><button class="button button-secondary">Withdraw interest</button></form> }
+        else if (Model.CanJoin) { <form method="post" asp-page-handler="Interest"><input type="hidden" name="interested" value="true" /><button class="button">I'm interested</button></form> }
+        else { <p class="notice">This event is cancelled or has already started. New interests are closed.</p> }
+        </div>
+        <h3>@Model.People.Count interested @(Model.People.Count == 1 ? "person" : "people")</h3>
+        @if (Model.People.Count == 0) { <p>No one interested yet. You could be the first.</p> }
+        <ul class="people-list">
+        @foreach (var person in Model.People)
+        {
+            <li><a asp-page="/People/Details" asp-route-id="@person.Id" asp-route-eventId="@Model.Event.Id">@person.DisplayName</a>
+            @if (person.Id == Model.CurrentUserId) { <span class="tag">You</span> }
+            else if (Model.CanJoin || Model.Interested) { <form method="post" asp-page-handler="Contact"><input type="hidden" name="personId" value="@person.Id" /><button class="button button-small button-secondary">Open Slack</button></form> }
+            </li>
+        }
+        </ul>
+        <p class="caption">Slack contacts are provided by members. A contact click does not send a message.</p>
+        @if (Model.CanCheckIn) { <a class="text-link" asp-page="/Events/CheckIn" asp-route-id="@Model.Event.Id">Report contact or meetup outcome →</a> }
+    </aside></div>
+</div></section>

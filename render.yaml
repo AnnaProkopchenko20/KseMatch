@@ -21,6 +21,16 @@ services:
         value: kse.org.ua
       - key: Site__ContactEmail
         sync: false
+      - key: ConnectionStrings__KSEMatch
+        sync: false
+      - key: DataProtection__CertificatePemBase64
+        sync: false
+      - key: DataProtection__PrivateKeyPemBase64
+        sync: false
+      - key: DataProtection__CertificatePassword
+        sync: false
+      - key: EventFlow__SlackWorkspaceUrl
+        sync: false
 # Public origin is derived from Render's RENDER_EXTERNAL_URL.
 # For a custom domain, explicitly set Site__PublicOrigin to its HTTPS origin
 # and register that domain's /signin-google callback with Google.

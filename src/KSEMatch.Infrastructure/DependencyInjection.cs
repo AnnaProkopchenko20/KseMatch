@@ -6,19 +6,76 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.EntityFrameworkCore;
+using KSEMatch.Application.Services;
+using KSEMatch.Application.Services.Implementation;
+using KSEMatch.Application.Settings;
+using KSEMatch.Infrastructure.Persistence;
+using System.Security.Cryptography.X509Certificates;
+using Npgsql;
 
 namespace KSEMatch.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         services.AddOptions<GoogleLoginOptions>().BindConfiguration(GoogleLoginOptions.SectionName).ValidateOnStart();
         services.AddSingleton<IValidateOptions<GoogleLoginOptions>, GoogleLoginOptionsValidator>();
         services.AddSingleton<IConfigureOptions<OpenIdConnectOptions>, ConfigureGoogleOpenIdConnect>();
         services.AddScoped<GoogleAuthenticationEvents>();
         services.AddScoped<SessionCookieEvents>();
-        services.AddDataProtection().AddKeyManagementOptions(options => options.XmlRepository = new ProcessKeyRepository());
+        var connection = configuration.GetConnectionString("KSEMatch") ?? "";
+        var database = new DatabaseSettings { ConnectionString = connection };
+        services.AddSingleton(Options.Create(database));
+        services.AddSingleton<TimeProvider>(TimeProvider.System);
+        services.AddOptions<EventFlowSettings>().BindConfiguration("EventFlow")
+            .Validate(o => string.IsNullOrWhiteSpace(o.SlackWorkspaceUrl) || o.SlackConfigured,
+                "EventFlow:SlackWorkspaceUrl must be the HTTPS KSE workspace origin, not an app.slack.com/client link.")
+            .ValidateOnStart();
+        services.AddScoped(sp => sp.GetRequiredService<IOptions<EventFlowSettings>>().Value);
+        services.AddScoped(sp => new ProfileService(sp.GetRequiredService<IEventFlowStore>(),
+            sp.GetRequiredService<EventFlowSettings>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped(sp => new EventFlowService(sp.GetRequiredService<IEventFlowStore>(),
+            sp.GetRequiredService<EventFlowSettings>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped(sp => new CheckInService(sp.GetRequiredService<IEventFlowStore>(), sp.GetRequiredService<TimeProvider>()));
+        if (database.IsConfigured) services.AddHostedService<KeyRingValidationService>();
+        var protection = services.AddDataProtection().SetApplicationName("KSEMatch:" + environment.EnvironmentName);
+        if (database.IsConfigured)
+        {
+            var parsed = new NpgsqlConnectionStringBuilder(connection);
+            if (parsed.SslMode != SslMode.VerifyFull)
+                throw new InvalidOperationException("The application database connection must use SSL Mode=VerifyFull.");
+            var encoded = configuration["DataProtection:CertificatePemBase64"];
+            var privateKey = configuration["DataProtection:PrivateKeyPemBase64"];
+            if (string.IsNullOrWhiteSpace(encoded) || string.IsNullOrWhiteSpace(privateKey))
+                throw new InvalidOperationException("Set DataProtection:CertificatePemBase64 and DataProtection:PrivateKeyPemBase64 before enabling database-backed sessions.");
+            X509Certificate2 certificate;
+            try
+            {
+                certificate = X509Certificate2.CreateFromEncryptedPem(
+                    System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(encoded)),
+                    System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(privateKey)),
+                    configuration["DataProtection:CertificatePassword"] ?? "");
+                if (!certificate.HasPrivateKey || certificate.NotAfter.ToUniversalTime() <= DateTime.UtcNow ||
+                    certificate.NotBefore.ToUniversalTime() > DateTime.UtcNow || certificate.GetRSAPublicKey() is null)
+                    throw new InvalidOperationException();
+            }
+            catch (Exception ex) when (ex is FormatException or System.Security.Cryptography.CryptographicException or InvalidOperationException)
+            {
+                throw new InvalidOperationException("The Data Protection certificate is invalid, expired, or lacks its private key.");
+            }
+            services.AddSingleton(certificate);
+            services.AddDbContextFactory<KseMatchDbContext>(options => options.UseNpgsql(connection));
+            services.AddScoped<IEventFlowStore, PostgresEventFlowStore>();
+            protection.ProtectKeysWithCertificate(certificate);
+            services.AddOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>()
+                .Configure<IDbContextFactory<KseMatchDbContext>>((options, factory) =>
+                    options.XmlRepository = new DatabaseKeyRepository(factory));
+        }
+        else protection.AddKeyManagementOptions(options => options.XmlRepository = new ProcessKeyRepository());
 
         services.AddAuthentication(options =>
         {

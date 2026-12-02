@@ -1,133 +1,113 @@
-# KSEMatch — Google sign-in proof of concept
+# KSEMatch
 
-A .NET 10 Razor Pages application with the team's white/blue landing-page design, real Google OpenID Connect sign-in, a private confirmation page, and local sign-out. Responsive layouts work without JavaScript, external fonts, trackers, or a database.
+A small MGMT303 student project: verified KSE Google sign-in, optional community profiles, curated events, interested peers, Slack handoff and outcome check-ins. Server-rendered Razor Pages; no SPA, Slack API token, user password system, or in-app chat.
 
-**Current scope:** description → Google login → KSE account checks → private account confirmation → sign out. Event browsing, profiles, matching, and calendars are deliberately not implemented. There is no sample-account login or production authentication bypass.
+## Start here
 
-## Project structure
+- [Google OAuth setup](docs/GOOGLE_SETUP.md): existing client/settings and callback stay unchanged.
+- [Neon, restricted roles and session certificates](docs/NEON_SETUP.md): apply database setup before enabling stored profiles.
+- [Acceptance checks](docs/BASIC_EVENT_FLOW_TESTING.md): automated/manual tests and release gates.
+- [Verification status](docs/VERIFICATION.md): what has actually been checked and what remains unverified.
+- [Supplied event sources](docs/EVENT_SOURCES.md): confirmed seminar and unpublished drafts, without invented schedules.
 
-The app uses three projects and one deployment. Business decisions are separate from HTTP handling and provider integration.
+## Structure
 
-| Project | Responsibility and dependencies |
+| Project | Responsibility |
 |---|---|
-| `src/KSEMatch.Application` | Plain identity model, typed access result, KSE eligibility settings, and one `IAccountAccessService` implementation. No package, ASP.NET, or Infrastructure dependency. |
-| `src/KSEMatch.Infrastructure` | Google OIDC configuration/events, claim mapping, cookie events, and in-memory Data Protection keys. References Application. |
-| `src/KSEMatch.Web` | Razor pages, public-origin and security-header middleware, options validation, and startup composition. References Application and Infrastructure; registration connects implementations to interfaces. |
-| `tests/KSEMatch.Application.Tests` | Business unit tests using plain models. References Application only. |
-| `tests/KSEMatch.Web.IntegrationTests` | Actual authentication/HTTP pipeline tested with a simulated signed provider. References Web. |
+| KSEMatch.Application | Plain models, account eligibility, profile/interest/contact/check-in business rules, one use-case-specific storage interface |
+| KSEMatch.Infrastructure | Google/cookie integration, PostgreSQL EF mappings/migrations/store, framework Data Protection key storage/protection |
+| KSEMatch.Web | Razor pages, current-user mapping, HTTP boundary, configuration and composition |
 
-`Program.cs` only registers layers, configures hosting, builds the app, and runs the HTTP pipeline. `ClaimsPrincipal`, OAuth client secrets, cookies, and redirect paths stay outside Application. No unused database, generic repository, mediator, or extra service deployment is introduced. Future persistence implementations belong in Infrastructure when a feature actually needs them.
+Application has no ASP.NET, EF or NuGet dependencies. Tests are separate Application and Web integration projects. The existing Web project path and UserSecretsId are retained.
 
-The existing Web project path, `UserSecretsId`, local port, environment-variable names, and `/signin-google` callback are preserved. The refactor needs no new Google Console configuration or re-entry of local secrets.
+## Local run
 
-## Start locally
-
-Requirements: .NET 10 SDK. From this `KSEMatch` directory:
+Requires .NET 10. Keep OAuth credentials in the existing Web project's user-secrets, not source configuration. No actual credentials are included.
 
 ```powershell
-dotnet restore src/KSEMatch.Web/KSEMatch.Web.csproj --configfile NuGet.Config
+dotnet restore KSEMatch.slnx --configfile NuGet.Config
 dotnet dev-certs https --trust
 dotnet run --project src/KSEMatch.Web --launch-profile https
 ```
 
-Open **https://localhost:7147**. The public pages work before credentials are configured; they clearly say sign-in is not available. Do not change the local URL to HTTP: authentication cookies are deliberately HTTPS-only.
+Open https://localhost:7147. Trusting the certificate is normally a one-time setup.
 
-To enable real sign-in, follow [the Google setup guide](docs/GOOGLE_SETUP.md). This is the only external authentication setup required. No database or paid Google API is needed for this flow.
+Without ConnectionStrings:KSEMatch, the app remains in login-only mode: no app records are stored, event pages return an unavailable response, and in-memory keys invalidate sessions on restart. A stale browser form can then generate a missing-key diagnostic; refresh /login. Repeated failures without restart still need investigation.
+
+With a database connection, startup requires a valid protecting certificate, existing migrated schema and readable key ring. There is no fallback to an empty ring for a wrong certificate. The running app never applies migrations or seeds public attendees.
 
 ## Configuration
 
-ASP.NET Core uses `:` in local configuration keys and `__` in environment-variable names. Keep credentials in `dotnet user-secrets` for development and Render's secret environment settings for deployment.
+Use colons for user-secrets keys, double underscores for environment variables.
 
 | Environment variable | Purpose |
 |---|---|
-| `Authentication__Google__ClientId` | Google **Web application** OAuth client ID |
-| `Authentication__Google__ClientSecret` | Matching OAuth client secret |
-| `Authentication__Google__AllowedEmailDomain` | Exact email domain; default `kse.org.ua` |
-| `Authentication__Google__AllowedHostedDomains` | Comma-separated accepted signed `hd` claims; default `kse.org.ua` |
-| `Site__ContactEmail` | Real project contact displayed in privacy notice; required before enabling login |
-| `Site__PublicOrigin` | Public HTTPS origin, no path/query; local default `https://localhost:7147` |
-| `PORT` | Optional HTTP port supplied by the host |
+| Authentication__Google__ClientId | Google Web application OAuth client ID |
+| Authentication__Google__ClientSecret | Matching secret |
+| Authentication__Google__AllowedEmailDomain | kse.org.ua by default |
+| Authentication__Google__AllowedHostedDomains | Permitted signed Workspace hd values; kse.org.ua by default |
+| Site__ContactEmail | Real project contact; required when login is configured |
+| Site__PublicOrigin | Public HTTPS origin; dev defaults to https://localhost:7147; Render derives it automatically |
+| ConnectionStrings__KSEMatch | Restricted PostgreSQL runtime connection; SSL Mode=VerifyFull required |
+| DataProtection__CertificatePemBase64 | Public certificate PEM encoded as base64; required with DB |
+| DataProtection__PrivateKeyPemBase64 | Password-encrypted private-key PEM encoded as base64; required with DB |
+| DataProtection__CertificatePassword | Encrypted private-key password; store separately from source |
+| EventFlow__SlackWorkspaceUrl | Actual HTTPS workspace origin, not an app.slack.com/client path |
+| PORT | Render's optional HTTP listening port |
 
-On Render the app derives its public origin from `RENDER_EXTERNAL_URL` automatically. For a custom domain, explicitly set `Site__PublicOrigin` and register the new exact callback URL in Google. Any verified account in the permitted KSE email and Workspace domains can sign in. Configuration fails at startup when login is enabled without domain settings or a contact email. Restart/redeploy after changing settings.
+All verified users in the configured KSE email and Workspace domains are eligible. There is no teammate invitation list or automatic admin role. Account eligibility demonstrates Google account control, not current enrolment or trustworthy behaviour.
 
-## Deploy to Render
+## Behaviour and data
 
-The `KSEMatch` folder is the **repository root** expected by `Dockerfile` and `render.yaml`. Put its contents into your own repository; do not upload the parent coursework folder. Review `.gitignore` before committing. This project does not create or push a repository automatically.
+- The backend validates Google code/PKCE/state/nonce and ID-token issuer/audience/signature/expiry, verified email and Workspace hd. Google access/refresh tokens are not retained.
+- With storage enabled, a private account is provisioned from Google's stable issuer/subject. Emails are not copied to the database. A user separately chooses whether to publish a display name and Slack member ID to authenticated KSE members.
+- Interested lists expose only published active profiles. Profile hiding withdraws active interests. Profile and participation writes use the actor from the protected session, not a posted userId.
+- Repeated/concurrent interest requests are deduplicated in PostgreSQL. Accepted interest changes and their action records commit together.
+- Slack links are built from the configured workspace and a validated member ID. Ownership is self-reported. Opening Slack is a contact attempt, not proof of a message; no Slack conversations are accessed.
+- Check-in contact/agreement/attendance are self-reported. Unanswered outcomes remain nullable. Attendance cannot be reported before the known event end.
+- Normal sessions have a fixed 12-hour maximum; optional remembered cookies last seven days. There is no sliding renewal. Persisted, certificate-protected keys preserve sessions and unchanged forms across restarts. Sign out all devices increments a checked session version; deletion removes the account and associated personal records.
+- The stored key ring and protecting certificate are distinct secrets. Keep separate certificates for development and production; keep the production environment name stable. The initial migration from ephemeral keys signs users out once.
+- Essential cookies are Secure, HttpOnly and host-only. Forms require antiforgery tokens; no Google refresh token or localStorage token is used. Revoking access at Google does not instantly invalidate an existing app cookie.
+- No third-party analytics scripts. Minimal linked usage records support aggregate SQL reports. These records are pseudonymous personal data, not anonymous visitors. There is no anonymous acquisition tracking.
+- Database failures do not produce success confirmations or a misleading empty list. /healthz bypasses database/session lookups and remains a process-liveness probe.
+- Account deletion cascades interests, check-ins and linked usage. Trial-end purge/backup expiry is a documented maintainer task, not an implemented scheduler. Update privacy/retention commitments if operating beyond this assignment.
 
-1. In Render choose **New → Web Service**, connect your repository, and choose **Docker**. Dockerfile path: `./Dockerfile`; build context: `.`. If keeping this as a subfolder in a larger repository, use root directory `KSEMatch` instead.
-2. Choose the **Free** instance and Frankfurt region. Health-check path: `/healthz`. Leave the Docker command unset. Render's port is read automatically; no database/disk is required.
-3. For an initial public-page-only deployment, credentials may be absent. Visit `/privacy` to review the notice. Copy the actual `https://...onrender.com` URL.
-4. Register `https://YOUR-ACTUAL-SERVICE.onrender.com/signin-google` under Google's **Authorized redirect URIs**. Use `/signin-google`, not `/login` or `/account`.
-5. Add the OAuth client ID, client secret, and contact email as the environment variables listed above. Enter values without surrounding quotes. Keep `Site__PublicOrigin` unset unless using a custom domain.
-6. Redeploy. Test sign-in and sign-out with your account, then a teammate's account. Do not announce the application as working Google login until these live tests pass.
+## Database migrations and events
 
-Alternatively use **New → Blueprint** with `render.yaml`; it prompts for the credentials and email settings. No paid resources are declared. The initial Blueprint deployment needs the credentials; the manual web-service path is easier if you want to obtain the hostname first.
+Use the reviewed SQL files in scripts/database in numeric order; see NEON_SETUP.md. The runtime role cannot edit Events or alter schema. Only the supplied seminar has a complete dated schedule; the other source events are drafts awaiting confirmation. Do not publish invented future dates or fake attendees.
 
-Render terminates TLS in front of the container. The app uses the explicitly configured public origin to create Google callbacks instead of trusting arbitrary forwarded headers. Requests for other hostnames are rejected. `/healthz` is intentionally a non-sensitive plain-text liveness check independent of Google.
-
-Free Render services sleep after inactivity, so the first page can take around a minute to load. A restart invalidates all app sessions, and an interrupted login may need to be retried. Keep a single instance: the deliberate in-memory encryption keys are not shared across replicas.
-
-## Docker
+To regenerate migration SQL after an intentional model change:
 
 ```powershell
-docker build -t ksematch-login .
-docker run --rm -p 127.0.0.1:8080:8080 --env-file .env ksematch-login
+dotnet tool restore
+dotnet ef migrations script --idempotent --project src/KSEMatch.Infrastructure --startup-project src/KSEMatch.Web --output scripts/database/01-schema.sql
 ```
 
-For that command, copy `.env.example` to `.env` and enter your settings. The image listens on **HTTP 8080 behind an HTTPS proxy** and runs as the built-in non-root .NET application user. Do not expose its HTTP port directly to the public internet. Use the native .NET HTTPS launch for the easiest local Google-login test. Docker Compose is provided for running behind your own TLS proxy; it is not a local HTTPS server by itself.
+Tooling uses MigrationDbContextFactory and does not start the OAuth web app. KSEMATCH_MIGRATION_CONNECTION supplies an owner Npgsql connection if running database-update tooling; absent it, the design-only default is not a real deployment connection. Never use runtime credentials for migrations.
 
-## Local restart and antiforgery messages
-
-This prototype keeps its Data Protection keys in process memory. After restarting it, a browser may still send an antiforgery cookie encrypted by the previous process. ASP.NET Core logs that the old key was not found, then replaces the cookie when it renders a fresh form. Open or refresh `https://localhost:7147/login` and sign in again. An old form submitted without refreshing is rejected with HTTP 400 and a link to a fresh sign-in page; it is never replayed automatically.
-
-The `No XML encryptor configured` warning comes from the key-management component. Here its repository is `ProcessKeyRepository`, which stores keys only in RAM; no unencrypted key file is written by this app. Restarting still signs everyone out. Persistent, protected key storage is a future deployment improvement, independent of having a database.
-
-Neither message means you need to restore packages or trust the development HTTPS certificate again. If the missing-key error repeats after refreshing without another app restart, that needs investigation rather than repeated cookie clearing.
-
-## Verification
+## Tests
 
 ```powershell
-dotnet restore KSEMatch.slnx --configfile NuGet.Config
 dotnet test KSEMatch.slnx -c Release --no-restore
+dotnet test tests/KSEMatch.Application.Tests/KSEMatch.Application.Tests.csproj -c Release --no-restore
+./scripts/Test-Postgres.ps1
 dotnet publish src/KSEMatch.Web/KSEMatch.Web.csproj -c Release --no-restore
 ```
 
-To run only the business-rule unit tests:
+The last test script requires a DEVELOPMENT owner connection and creates its own temporary database. Ordinary tests skip that case explicitly if not configured. Simulated-provider/in-memory tests do not establish that live PostgreSQL SQL, the real Google consent screen, or the actual Slack workspace work. See the verification document before a release.
 
-```powershell
-dotnet test tests/KSEMatch.Application.Tests/KSEMatch.Application.Tests.csproj -c Release --no-restore
-```
+## Deploy to Render
 
-`KseAccountAccessServiceTests` covers business rules for any KSE member: verified identity, exact email/Workspace domain matching, lookalike domains, missing identity/configuration, and confirmed Workspace primary-domain aliases. These tests call the real service directly with plain identity models. They use no repositories, mocks, HTTP server, Google connection, or ASP.NET packages. This is the current app's business logic; event participation, matching, and analytics rules will need their own tests when those features are implemented.
+The contents of this folder form the repository root. Use Web Service, connected GitHub repo, branch main, Docker runtime, Frankfurt, Free instance, Dockerfile ./Dockerfile, build context ., health path /healthz, no Docker Command override. Use On Commit auto-deploy in the dashboard if main is your release boundary; render.yaml deliberately keeps Blueprint auto-deploy off. Keep new work on feature branches/dev until reviewed and tested.
 
-The integration cases exercise the actual ASP.NET Core OIDC and cookie handlers with a simulated, RSA-signed Google token endpoint confined to the **integration test project**. They cover token signature/issuer/audience/expiry/nonce, missing or malformed verification claims, PKCE/scopes/callback, cancellation, CSRF/state, session expiry, sign-out, restart invalidation, public/private access, and invalid startup configuration. These do not substitute for testing Google's actual consent screen or KSE's Workspace policy.
+The image runs as a non-root .NET user on HTTP behind Render's HTTPS proxy. The app reads PORT and derives its canonical origin from RENDER_EXTERNAL_URL; arbitrary Host/forwarded headers are not trusted. Do not set a localhost public origin on Render.
 
-```powershell
-dotnet test tests/KSEMatch.Web.IntegrationTests/KSEMatch.Web.IntegrationTests.csproj -c Release --no-restore
-```
+Register the exact https://YOUR-SERVICE.onrender.com/signin-google redirect URI on the existing Google Web client. Configure OAuth/contact settings, then follow NEON_SETUP.md for production schema, restricted DB connection, certificate and Slack origin before enabling the event flow. Keep an existing localhost callback for development.
 
-The optional `scripts/check-layout.cjs` uses Playwright installed in your environment to check desktop and mobile pages without credentials. Set `NODE_PATH` if Playwright is not installed in the usual module search path. See [the release checklist](docs/VERIFICATION.md) for actual verification and remaining manual checks.
+Render's free service can sleep and take time to wake. Configured persistent keys preserve valid sessions through process restarts; the database can also have a cold start. No always-on guarantee is implied. Docker CLI availability alone does not establish that the image has been built or run; consult verification status.
 
-## Identity, data, and security
+For local Docker behind your own HTTPS proxy, copy .env.example to ignored .env and use Docker Compose. Never expose its plain HTTP port directly to the public internet. Native dotnet HTTPS is the easiest local login test.
 
-- Google is the only identity authority. Code flow uses PKCE, state/correlation, nonce, and standard token validation. The backend checks verified email, exact email domain, and signed Workspace `hd` before issuing a cookie.
-- Only `sub`, `email`, `email_verified`, and `hd` are retained in the encrypted application session cookie. Google tokens are not saved. KSE eligibility is rechecked when the session cookie is used.
-- Session cookies are `Secure`, `HttpOnly`, host-only, and `SameSite=Lax`; sessions have a one-hour maximum and do not slide. Login and logout forms require antiforgery tokens. Sign-out clears only this application's session, not Google's.
-- Ephemeral Data Protection keys mean no persistence or key files are required. Every process restart invalidates all existing cookies; mid-login restarts also require retrying. This is a deliberate proof-of-concept limitation, not a production session design.
-- No API exposes a user directory. No identity data is written to app storage. Application logging suppresses request URLs and authentication diagnostics to avoid recording callback query strings, tokens, or emails. Hosting and Google may maintain their own operational records.
-- A fixed public HTTPS origin prevents Host/forwarded-header manipulation of callback URLs. There are no user-supplied return URLs. Pages use CSP, no-store responses, escaped Razor output, and no third-party scripts/assets.
-- A valid KSE Google account demonstrates account control, not current enrolment or safe behaviour.
+## Data portability
 
-For the next phase, a database can store consented profiles and event participation keyed to Google's stable `sub`. No database migration is needed for this prototype. The planned data model, access rules, retention, and session-key persistence should be decided before collecting that information.
-
-## Design assets
-
-The visual reference is the team's supplied `r1-landing.png`, `r5-signin-modal.png`, and `r2-final-mobile.png`. `community.jpg` extracts the hero photograph already present in the supplied landing design; no external image request is made. Confirm rights to that source image before a broader public launch. The Google mark follows Google's standard multicolour asset. System fonts are used so the site never sends visitor requests to a font provider.
-
-## Official references
-
-- [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
-- [Google audience and testing settings](https://support.google.com/cloud/answer/15549945?hl=en)
-- [ASP.NET Core OIDC authentication](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-oidc-web-authentication?view=aspnetcore-10.0)
-- [Docker on Render](https://render.com/docs/docker)
-- [Render free-service limitations](https://render.com/docs/free)
+Standard PostgreSQL pg_dump/pg_restore preserve schema/data and internal account IDs. Use direct maintenance connections, pause writes for the final cutover, verify a restoration and reapply restricted grants. Keep dumps encrypted outside Git. For session continuity on the same hostname/environment, also preserve the encrypted key ring and separate protecting certificate. See NEON_SETUP.md for retention and restore responsibilities.

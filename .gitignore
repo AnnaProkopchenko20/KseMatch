@@ -14,5 +14,9 @@ artifacts/
 *.pfx
 *.p12
 *.pem
+*.pfx.base64
+*.pem.base64
+*.dump
+*.bak
 client_secret*.json
 credentials*.json

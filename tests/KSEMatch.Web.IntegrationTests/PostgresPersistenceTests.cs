@@ -1,0 +1,88 @@
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using KSEMatch.Application.Models;
+using KSEMatch.Infrastructure.Persistence;
+using KSEMatch.Infrastructure.Security;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace KSEMatch.Web.IntegrationTests;
+
+public sealed class PostgresFactAttribute : FactAttribute
+{
+    public PostgresFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("KSEMATCH_TEST_POSTGRES")))
+            Skip = "Set KSEMATCH_TEST_POSTGRES to a DEVELOPMENT owner connection; this test creates and removes its own isolated database.";
+    }
+}
+
+public sealed class PostgresPersistenceTests
+{
+    [PostgresFact]
+    public async Task RealPostgresMigratesHandlesConcurrentInterestsAndRestoresEncryptedKeys()
+    {
+        var adminConnection = Environment.GetEnvironmentVariable("KSEMATCH_TEST_POSTGRES")!;
+        var databaseName = "ksematch_tests_" + Guid.NewGuid().ToString("N");
+        await using var admin = new NpgsqlConnection(adminConnection);
+        await admin.OpenAsync();
+        await using (var command = new NpgsqlCommand($"CREATE DATABASE \"{databaseName}\"", admin)) await command.ExecuteNonQueryAsync();
+        var connection = new NpgsqlConnectionStringBuilder(adminConnection) { Database = databaseName, Pooling = false }.ConnectionString;
+        var options = new DbContextOptionsBuilder<KseMatchDbContext>().UseNpgsql(connection).Options;
+        try
+        {
+            await using var db = new KseMatchDbContext(options);
+            await db.Database.MigrateAsync();
+            await db.Database.MigrateAsync(); // Idempotent application of committed migrations.
+            var store = new PostgresEventFlowStore(db); var now = DateTimeOffset.UtcNow;
+            var user = await store.GetOrCreateUserAsync("https://accounts.google.com", "postgres-test", now);
+            Assert.Equal(user.Id, (await store.GetOrCreateUserAsync("https://accounts.google.com", "postgres-test", now)).Id);
+            await store.SaveProfileAsync(user.Id, new("Test person", "U012ABCDEF", true), now);
+            var item = new CommunityEvent { Id = Guid.NewGuid(), Title = "PostgreSQL verification", Location = "Test only",
+                StartsAt = now.AddDays(1), EndsAt = now.AddDays(1).AddHours(1), IsPublished = true };
+            db.Events.Add(item); await db.SaveChangesAsync();
+            await Task.WhenAll(Enumerable.Range(0, 12).Select(async _ =>
+            {
+                await using var competing = new KseMatchDbContext(options);
+                await new PostgresEventFlowStore(competing).SetInterestAsync(user.Id, item.Id, true, now);
+            }));
+            Assert.Single(await db.Interests.AsNoTracking().ToListAsync());
+            Assert.Single(await db.UsageEvents.Where(x => x.Action == "interest_joined").ToListAsync());
+            Assert.Equal(1, Assert.Single(await store.ListEventsAsync(user.Id, false, now)).InterestedCount);
+            await store.SaveCheckInAsync(new() { UserId = user.Id, EventId = item.Id, Contacted = false, UpdatedAt = now });
+            Assert.Null((await store.GetCheckInAsync(user.Id, item.Id))!.AttendedTogether);
+
+            using var rsa = RSA.Create(2048);
+            var certificateRequest = new CertificateRequest("CN=Postgres test only", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using var cert = certificateRequest.CreateSelfSigned(now.AddDays(-1), now.AddDays(30));
+            var factory = new PooledDbContextFactory<KseMatchDbContext>(options);
+            ServiceProvider KeyProvider()
+            {
+                var services = new ServiceCollection(); services.AddLogging();
+                services.AddDataProtection().SetApplicationName("KSEMatch:PostgresTests").ProtectKeysWithCertificate(cert)
+                    .AddKeyManagementOptions(o => o.XmlRepository = new DatabaseKeyRepository(factory));
+                return services.BuildServiceProvider();
+            }
+            string protectedValue;
+            using (var first = KeyProvider()) protectedValue = first.GetRequiredService<IDataProtectionProvider>().CreateProtector("restart").Protect("still signed in");
+            using (var restarted = KeyProvider()) Assert.Equal("still signed in", restarted.GetRequiredService<IDataProtectionProvider>().CreateProtector("restart").Unprotect(protectedValue));
+            Assert.Contains("encryptedSecret", (await db.ProtectionKeys.AsNoTracking().SingleAsync()).Xml);
+
+            await store.RecordUsageAsync(user.Id, item.Id, "event_opened", now);
+            await store.DeleteUserAsync(user.Id);
+            Assert.Empty(await db.Interests.AsNoTracking().ToListAsync());
+            Assert.Empty(await db.CheckIns.AsNoTracking().ToListAsync());
+            Assert.Empty(await db.UsageEvents.AsNoTracking().ToListAsync());
+            Assert.Single(await db.Events.AsNoTracking().ToListAsync());
+        }
+        finally
+        {
+            // The name is generated above, never taken from configuration or an existing database.
+            await using var drop = new NpgsqlCommand($"DROP DATABASE \"{databaseName}\" WITH (FORCE)", admin);
+            await drop.ExecuteNonQueryAsync();
+        }
+    }
+}

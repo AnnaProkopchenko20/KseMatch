@@ -1,0 +1,122 @@
+[
+  {
+    "Id": "6598ef4b-4af8-55c2-80c4-550c37dcc800",
+    "Title": "F1 club: Abu Dhabi Grand Prix viewing",
+    "Description": "Student F1 club viewing of the final Abu Dhabi Grand Prix. Source lists 6 December, at the Feofaniia terrace or online. Start/end time and year need confirmation.",
+    "Location": "Feofaniia terrace / online",
+    "SourceUrl": "",
+    "ImagePath": "",
+    "StartsAt": null,
+    "EndsAt": null,
+    "IsPublished": false,
+    "IsCancelled": false
+  },
+  {
+    "Id": "1229e702-077f-5418-b6f8-d02e0bc83b33",
+    "Title": "A second birth for the Sine-beta process",
+    "Description": "KSE Mathematics Seminar with Thomas Leble, Simons Professor in the Mathematics Department at KSE. A new proof of the existence of the Sine-beta point process using its statistical-physics interpretation. The supplied announcement gives 2 December 2026, 16:30-17:30.",
+    "Location": "KSE Campus Obolon, Obolonska Naberezhna 19, building 3, room [3.1]",
+    "SourceUrl": "https://forms.kse.ua/ssokseorgua/form/AsecondbirthfortheSinebetaprocess/formperma/_tPQjtaa01r2ZQXfb48l3OC9JPZhtUKdlSsLa_fx1-o",
+    "ImagePath": "/images/events/sine-beta-seminar.png",
+    "StartsAt": "2026-12-02T16:30:00+02:00",
+    "EndsAt": "2026-12-02T17:30:00+02:00",
+    "IsPublished": true,
+    "IsCancelled": false
+  },
+  {
+    "Id": "5ec78ef1-f772-5c22-8e37-26f2ebe105c1",
+    "Title": "Cinema: Ebenezer",
+    "Description": "A gothic take on Dickens’ A Christmas Carol. The supplied card says in cinemas since 12 November and asks viewers to check showtimes. Choose and confirm a specific screening before publishing.",
+    "Location": "Cinemas across Kyiv",
+    "SourceUrl": "",
+    "ImagePath": "/images/events/cinema-ebenezer.png",
+    "StartsAt": null,
+    "EndsAt": null,
+    "IsPublished": false,
+    "IsCancelled": false
+  },
+  {
+    "Id": "28a79249-ef1d-5d13-ab08-6804476de1f4",
+    "Title": "Temporarily Permanent exhibition",
+    "Description": "Five artists explore how to live through a war you can never get used to, through painting, sculpture and video art. Source says until 6 December, Wednesday-Sunday 11:00-18:00. Confirm a visit date and year before publishing.",
+    "Location": "Museum of the Ukrainian Diaspora, 40B Kniaziv Ostrozkykh St, Kyiv",
+    "SourceUrl": "",
+    "ImagePath": "/images/events/temporarily-permanent.png",
+    "StartsAt": null,
+    "EndsAt": null,
+    "IsPublished": false,
+    "IsCancelled": false
+  },
+  {
+    "Id": "f46c6e73-2739-5caa-b5dd-c0f3a2763382",
+    "Title": "35 Years of Dignity. Unity",
+    "Description": "Orchestra concert featuring Shchedryk and music from a big band, jazz and folk. Source says 5 December (Saturday), 17:00. End time, year and organiser details need confirmation.",
+    "Location": "National Philharmonic of Ukraine, 2 Volodymyrskyi Descent, Kyiv",
+    "SourceUrl": "",
+    "ImagePath": "/images/events/orchestra.png",
+    "StartsAt": null,
+    "EndsAt": null,
+    "IsPublished": false,
+    "IsCancelled": false
+  },
+  {
+    "Id": "f659d7d7-eda6-52f1-b972-f86c9fd0c5a4",
+    "Title": "Crystal Ice Rink",
+    "Description": "An outdoor ice rink with unlimited skating and skate rental included in the ticket, according to the supplied announcement. Source says daily until 1 February 2027. Select and confirm a visit time before publishing.",
+    "Location": "River Mall, 12 Dniprovska Embankment, Kyiv",
+    "SourceUrl": "",
+    "ImagePath": "/images/events/ice-rink.png",
+    "StartsAt": null,
+    "EndsAt": null,
+    "IsPublished": false,
+    "IsCancelled": false
+  },
+  {
+    "Id": "6444f1ea-1d17-5203-91e3-19e85c060739",
+    "Title": "KSE Garage Sale",
+    "Description": "The event form lists 18 December at KSE and says more details will follow. Confirm year, time and exact location before publishing.",
+    "Location": "KSE — exact location to be confirmed",
+    "SourceUrl": "",
+    "ImagePath": "",
+    "StartsAt": null,
+    "EndsAt": null,
+    "IsPublished": false,
+    "IsCancelled": false
+  },
+  {
+    "Id": "393fda48-3db7-51a9-8340-d8d32baf2a63",
+    "Title": "Underground Stand-Up",
+    "Description": "An informal evening of comedy. The supplied card lists 3, 5 and 6 December at 19:00. Confirm the year, end time and booking link before publishing this date.",
+    "Location": "Underground Standup Club, Zolotovoritska St, Kyiv",
+    "SourceUrl": "",
+    "ImagePath": "/images/events/underground-standup.png",
+    "StartsAt": null,
+    "EndsAt": null,
+    "IsPublished": false,
+    "IsCancelled": false
+  },
+  {
+    "Id": "b51ff70e-741c-5b54-a494-5e61d738da65",
+    "Title": "Underground Stand-Up",
+    "Description": "An informal evening of comedy. The supplied card lists 3, 5 and 6 December at 19:00. Confirm the year, end time and booking link before publishing this date.",
+    "Location": "Underground Standup Club, Zolotovoritska St, Kyiv",
+    "SourceUrl": "",
+    "ImagePath": "/images/events/underground-standup.png",
+    "StartsAt": null,
+    "EndsAt": null,
+    "IsPublished": false,
+    "IsCancelled": false
+  },
+  {
+    "Id": "f6069ff6-316d-5a9f-a0dc-b540846556e2",
+    "Title": "Underground Stand-Up",
+    "Description": "An informal evening of comedy. The supplied card lists 3, 5 and 6 December at 19:00. Confirm the year, end time and booking link before publishing this date.",
+    "Location": "Underground Standup Club, Zolotovoritska St, Kyiv",
+    "SourceUrl": "",
+    "ImagePath": "/images/events/underground-standup.png",
+    "StartsAt": null,
+    "EndsAt": null,
+    "IsPublished": false,
+    "IsCancelled": false
+  }
+]

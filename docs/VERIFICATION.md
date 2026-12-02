@@ -1,31 +1,30 @@
-# Verification and release checklist
+# Verification status: basic event flow
 
-## Completed for this delivery
+## Completed locally
 
-- .NET Release build succeeded with zero compiler warnings/errors.
-- **52 automated tests passed: 26 Application unit cases and 26 Web integration cases.** Business tests call `KseAccountAccessService` using plain identity models in a project referencing only Application. Integration tests exercise real ASP.NET Core OIDC/cookie handlers with a simulated, RSA-signed provider: new KSE accounts, PKCE, scopes, callback, sessions, invalid signature/issuer/audience/nonce, expired tokens, missing/malformed verification claims, cancellation, state/CSRF, sign-out, session expiry, restart invalidation, host checks, and public/private boundaries. Four startup cases verify that insecure origins, origins containing paths, missing contact information, and missing Workspace settings are rejected.
-- Restart regression tests confirm that loading `/login` with a previous process's antiforgery cookie issues a replacement and permits a valid login. Submitting the old form returns HTTP 400 with refresh/sign-in guidance, never starts an authentication challenge, and permits login after opening a fresh form. The framework can still log the stale-cookie decryption error on the first visit after a restart; these tests verify recovery rather than suppressing that diagnostic.
-- Project-reference checks confirmed that Application has no package, framework, or project dependencies; its unit test project has no ASP.NET package/reference. The existing Web project path and `UserSecretsId` are preserved.
-- Release publish completed successfully.
-- **20 page/viewport checks passed** for `/`, `/login`, `/privacy`, and wrong-account help at **320, 375, 390, 768, and 1440 px**. No horizontal overflow, failed assets, external resource requests, or browser script errors. How-it-works links were also exercised.
-- Desktop and mobile landing/login screenshots were visually inspected. The UI follows the team's supplied blue/white desktop landing and rounded-card mobile references, using the supplied hero photograph.
-- Browser verification ran in headless Microsoft Edge with a local TLS proxy terminating HTTPS in front of Kestrel, matching the intended hosting arrangement. The Windows execution environment could not complete native Schannel TLS operations, so this proxy was used for browser checks only; it is not included in the application.
-- Project JSON was parsed successfully; deployment YAML and Dockerfile were reviewed against the hosting configuration.
+- Release compilation/publish succeeded with zero compiler warnings/errors.
+- The automated suite has 55 Application business cases and 41 passing Web/authentication/key-safety cases; the separate real PostgreSQL case is explicitly skipped without its development connection.
+- Application tests use plain models and a test-only memory store, no ASP.NET/EF dependencies. They cover KSE eligibility plus profile/Slack validation, privacy hiding, event eligibility, duplicate interest, withdrawal, contact attempts and check-in validity/unknown outcomes.
+- HTTP tests exercise real ASP.NET Core OIDC/cookie/antiforgery handlers with a simulated signed provider confined to tests: invalid signatures/issuer/audience/nonce/expiry, state/CSRF, KSE-only access, sessions, two-person basic event flow, escaped names, rejected cross-user edits, hiding, check-ins, revocation and deletion.
+- Key tests use the actual database XML repository with an EF InMemory test database and real certificate encryption. A remembered cookie AND a form opened before host disposal work on a new host sharing the same ring/certificate. Seven-day expiry is simulated. A wrong certificate fails key validation without inserting replacement keys; plaintext persisted keys are refused. Insecure DB connection/missing or invalid certificate configuration is rejected.
+- A simulated DB outage returns a non-success response; /healthz bypasses database/session checks even with an authenticated cookie.
+- Generated initial EF migration, model snapshot and idempotent SQL are included. A dedicated migration identity and restricted runtime grant script are provided. The .NET tooling used to generate SQL was cached dotnet-ef 10.0.8 with EF runtime/design 10.0.9, which emits an older-tool warning; migration generation completed. Normal development may update the tool deliberately.
+- 35 authenticated page/viewport checks passed for event list, past events, event details, profile editing, community profile, check-in and account at 320, 375, 390, 768 and 1440 px. Another 20 checks passed for public landing/login/privacy/error pages. No horizontal overflow, broken images, external assets or browser script errors.
+- Desktop and phone screenshots were visually inspected. Layout follows the supplied blue/white event-card and rounded-profile references. Event source posters are low-resolution; readable fields are repeated in HTML.
+- Browser checks used headless Edge, a temporary TLS proxy and a test-only HTTP bridge to the application's test host with fabricated data. These helpers are outside the deployable source and do not add sign-in bypasses to the app. The first preview helper failed because it could not locate the test content root; that local helper issue was corrected before the browser checks passed.
+- Certificate-generation helper was exercised with disposable encrypted PEM files, checked by loading their base64 exports with the password and confirming the private key, then test key files were removed. Initial PFX import failed in this Windows sandbox; the shipped setup uses the standard .NET encrypted-PEM API instead. Config parsing and a reloaded encrypted-PEM certificate are covered in automated tests.
+- The actual running local HTTPS /healthz returned HTTP 200 and healthy during setup. Startup lifetime logging is now explicitly enabled; the previous Warning default hid the successful listening message. This liveness response alone does not verify database operations.
+- The user reported applying schema/grants and completing actual Google sign-in locally after configuration. Profile writes, two-person event interactions, real PostgreSQL integration, and the production rollout still need their explicit checks.
+- Ten source event records and six supplied images were imported from the team's Forms export. Only the seminar has a complete schedule and is already past. Other records remain unpublished drafts; no future dates, attendee counts, or personal responses were fabricated.
 
-## Not yet verified
+## Still requires the user's environment
 
-- **Actual Google OAuth after refactoring:** the user confirmed a real KSE sign-in before this refactor. Credentials remain in the user's existing local configuration and were not read by the agent. The callback, port, settings keys, and secrets ID are unchanged; repeat a real sign-in after restarting to confirm the configured Google client still works end to end.
-- **Docker image build/run:** Docker CLI is installed, but the Docker daemon was unavailable in this environment. Run `docker build -t ksematch-login .` on a machine with Docker Desktop running, or use Render's build.
-- **Render deployment:** deployment files are prepared; no account was connected and nothing was published.
-- **Online NuGet vulnerability audit:** the environment could not reach NuGet's service index for vulnerability information. Cached packages were restored with `NuGetAudit=false` for local verification only. The repository's normal restore and Dockerfile do not disable auditing; run a normal restore/audit where network access is available before broader release.
+- **Real PostgreSQL:** Docker CLI is present but the daemon did not become available here; no development Neon credential was supplied. The PostgreSQL integration test has NOT run. Run scripts/Test-Postgres.ps1 with a DEVELOPMENT owner Npgsql connection. It creates its own temporary database and checks real migrations, identity upsert, concurrent interest/metric deduplication, summaries, nullable check-ins, encrypted key restart and cascading deletion. Do not describe the skipped case as passed.
+- **Actual Google after this change:** the earlier login baseline was deployed successfully by the user. New stored-account provisioning/session configuration must be retested with actual KSE accounts after configuring Neon. Automated signed-provider tests cannot establish the real Google client or Workspace policy.
+- **Actual Slack:** configure the real workspace origin, test a member-ID preview and contact handoff on desktop/phone. Link ownership remains user-provided. No Slack API verification is implemented.
+- **Docker image:** image build/run remains unverified here because the daemon was unavailable. Render can build from the Dockerfile; check its build/deploy logs.
+- **New deployment:** no secrets, migrations, releases, merges or pushes were performed in the user's Neon/Render/GitHub accounts. All new implementation remains on the local feature branch until reviewed.
+- **NuGet vulnerability audit:** normal repository restore/auditing remains enabled. This environment's package verification used cached dependencies with NuGetAudit=false because external NuGet network access was restricted. Run a normal online restore/audit before wider release.
+- **Retention/backups:** there is no automatic trial-end purge or backup scheduler. The operator must record the end date, perform the documented purge and encrypted-backup expiry, and test a restoration. Reapply post-backup deletion requests when restoring.
 
-## Before inviting teammates
-
-- Configure the real OAuth client ID/secret, exact callbacks, project contact, and KSE domain settings.
-- Confirm login with your own KSE account and one teammate's account; confirm their real Workspace hosted domain.
-- Confirm a new verified KSE account can open `/account` without registration or an invitation, and personal Gmail cannot.
-- Cancel login, sign out, revisit `/account`, and retry after a restart.
-- Check that the rendered privacy notice and project contact are accurate for the deployment.
-- Keep secrets out of source control, shell transcripts, screenshots, and chats.
-
-Do not treat passing simulated-provider tests as proof that KSE's Workspace policy permits your actual Google client.
+Use BASIC_EVENT_FLOW_TESTING.md for the concrete manual release checklist and NEON_SETUP.md for configuration. Keep the feature off main until the database, live Google and Slack checks succeed.

@@ -6,4 +6,33 @@ public static class EventDisplay
     public static string When(DateTimeOffset? time) => time is { } value
         ? TimeZoneInfo.ConvertTime(value, Kyiv).ToString("ddd, d MMM yyyy 'at' HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB")) + " (Kyiv)"
         : "To be confirmed";
+
+    public static string Schedule(DateTimeOffset? start, DateTimeOffset? end) => (start, end) switch
+    {
+        (null, null) => "Date and time to be confirmed",
+        ({ } begins, null) => When(begins) + "; end time to be confirmed",
+        (null, { } ends) => "Start time to be confirmed; ends " + When(ends),
+        _ => When(start) + " - " + When(end)
+    };
+
+    public static string Location(string? location) => string.IsNullOrWhiteSpace(location)
+        ? "Location to be confirmed" : location;
+
+    public static string Day(DateTimeOffset? time) => time is { } value
+        ? TimeZoneInfo.ConvertTime(value, Kyiv).ToString("ddd, d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
+        : "Date to be confirmed";
+
+    public static string Hours(DateTimeOffset? start, DateTimeOffset? end)
+    {
+        if (start is not { } begins) return "Time to be confirmed";
+        var localStart = TimeZoneInfo.ConvertTime(begins, Kyiv);
+        var label = localStart.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        if (end is { } finishes)
+        {
+            var localEnd = TimeZoneInfo.ConvertTime(finishes, Kyiv);
+            if (localEnd.Date == localStart.Date)
+                label += " - " + localEnd.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        }
+        return label + " (Kyiv)";
+    }
 }

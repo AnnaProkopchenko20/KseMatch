@@ -34,7 +34,6 @@ public sealed class KseMatchDbContext(DbContextOptions<KseMatchDbContext> option
             b.Property(x => x.ImagePath).HasMaxLength(300);
             b.HasIndex(x => new { x.IsPublished, x.StartsAt });
             b.ToTable(t => t.HasCheckConstraint("event_time_order", "\"EndsAt\" >= \"StartsAt\""));
-            b.ToTable(t => t.HasCheckConstraint("published_event_has_times", "NOT \"IsPublished\" OR (\"StartsAt\" IS NOT NULL AND \"EndsAt\" IS NOT NULL)"));
         });
         model.Entity<EventInterest>(b =>
         {

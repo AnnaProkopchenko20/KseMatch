@@ -38,8 +38,10 @@ public sealed class PostgresEventFlowStore(KseMatchDbContext db) : IEventFlowSto
         await db.Users.Where(x => x.Id == userId).ExecuteDeleteAsync(ct);
 
     public async Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default) =>
-        await db.Events.AsNoTracking().Where(e => e.IsPublished && (past ? e.EndsAt <= now : e.EndsAt > now))
-            .OrderBy(e => e.StartsAt).Select(e => new EventSummary(e,
+        await db.Events.AsNoTracking().Where(e => e.IsPublished && (past
+                ? (e.EndsAt ?? e.StartsAt) <= now
+                : (e.EndsAt ?? e.StartsAt) == null || (e.EndsAt ?? e.StartsAt) > now))
+            .OrderBy(e => e.StartsAt == null).ThenBy(e => e.StartsAt).ThenBy(e => e.Title).Select(e => new EventSummary(e,
                 db.Interests.Count(i => i.EventId == e.Id && i.IsActive && db.Users.Any(u => u.Id == i.UserId && u.IsPublished && !u.IsDisabled)),
                 db.Interests.Any(i => i.UserId == userId && i.EventId == e.Id && i.IsActive)))
             .ToListAsync(ct);
@@ -66,7 +68,9 @@ public sealed class PostgresEventFlowStore(KseMatchDbContext db) : IEventFlowSto
                 INSERT INTO ksematch."Interests" ("UserId", "EventId", "IsActive", "JoinedAt")
                 SELECT {userId}, {eventId}, true, {now}
                 FROM ksematch."Events" e, ksematch."Users" u
-                WHERE e."Id" = {eventId} AND e."IsPublished" AND NOT e."IsCancelled" AND e."StartsAt" > {now}
+                WHERE e."Id" = {eventId} AND e."IsPublished" AND NOT e."IsCancelled"
+                  AND (e."StartsAt" IS NULL OR e."StartsAt" > {now})
+                  AND (e."EndsAt" IS NULL OR e."EndsAt" > {now})
                   AND u."Id" = {userId} AND u."IsPublished" AND NOT u."IsDisabled"
                 ON CONFLICT ("UserId", "EventId") DO UPDATE SET "IsActive" = true
                 WHERE NOT "Interests"."IsActive"

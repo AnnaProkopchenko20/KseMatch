@@ -1,3 +1,4 @@
+@{ var communityPage = User.Identity?.IsAuthenticated == true && (Context.Request.Path.StartsWithSegments("/events") || Context.Request.Path.StartsWithSegments("/profile") || Context.Request.Path.StartsWithSegments("/people") || Context.Request.Path.StartsWithSegments("/account")); }
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,7 +11,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/events.css" asp-append-version="true" />
 </head>
-<body>
+<body class="@(communityPage ? "community-shell" : null)">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
         <div class="container header-inner">

@@ -84,12 +84,12 @@ In Render choose **Manual Deploy > Deploy latest commit**. Confirm it builds the
 2. Sign in with a KSE account; open Events without completing a profile.
 3. Save the chosen name and your own Slack member ID; verify the preview points to the correct workspace/account. Reload the page and confirm persistence.
 4. Open an event, then inspect production UsageEvents with scripts/database/04-metrics.sql. Page-request records should appear under the real account's internal ID.
-5. With a confirmed future published event and a second willing KSE tester, join, check both interested profiles, open Slack, and withdraw. Do not infer successful messaging from the click alone.
+5. With a future or undated published event and a second willing KSE tester, join, check both interested profiles, open Slack, and withdraw. Do not infer successful messaging from the click alone.
 6. Sign in with Remember this device, keep a profile form open, then use Render Manual Deploy > Restart service. Confirm the session and that unchanged form still work with the same database/certificate.
 7. Check on a phone. Confirm personal Gmail is rejected and signed-out event/profile pages do not expose member data.
 
-An empty upcoming list can be correct: source imports currently have nine unpublished drafts and one already-past seminar. Confirm real future schedules before publishing. Do not invent real event dates to make production look populated.
+For the optional-detail update, apply 05-optional-event-details.sql as owner, then run 03-events-from-forms.sql in the intended project. The population script publishes all non-cancelled source IDs and leaves nine unknown schedules NULL. They appear with confirmation hints; the dated seminar appears in Past. Do not invent dates.
 
-The automated suite passed 96 tests; the separate real PostgreSQL integration case remains unrun until its development owner connection is supplied via scripts/Test-Postgres.ps1. Do not count the skipped case as passed.
+The automated suite passed 104 tests; the separate real PostgreSQL integration case remains unrun until its development owner connection is supplied via scripts/Test-Postgres.ps1. Do not count the skipped case as passed.
 
 After live checks pass, record the deployed main revision and results. An optional annotated release tag can then mark the verified production baseline.

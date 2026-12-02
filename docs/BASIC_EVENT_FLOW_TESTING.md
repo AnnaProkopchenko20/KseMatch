@@ -32,6 +32,8 @@ Use two KSE accounts in separate browser profiles; use personal Gmail for reject
 | Save name + Slack member ID, publication unchecked | Profile stays hidden; cannot join an event |
 | Publish profile | Explicit explanation of KSE-only visibility; preview opens correct workspace/profile |
 | Invalid ID / URL in member-ID field | Validation message; nothing saved |
+| Published event with no start/end/location/description | Visible without a profile; confirmation hints and readable fallbacks; a published user can join/contact |
+| Known start without end | Join before start; moves to Past at start; attendance remains unavailable until end is confirmed |
 | Join upcoming event twice | One interest; one initial joined action |
 | Join same event with second account | Both appear in companion list |
 | Follow person profile; Open Slack | Only chosen name/contact shown; correct Slack destination; no message sent automatically |
@@ -52,13 +54,15 @@ Use two KSE accounts in separate browser profiles; use personal Gmail for reject
 | Confirm account deletion | Profile, interests, check-ins and linked usage removed; other sessions rejected |
 | Database unreachable | Failure/retry response; never false success or a misleading empty list |
 | /healthz during DB outage | Liveness response independent of database queries |
+| Event card blank space / keyboard Enter | Native card link opens the event; date/time and full venue remain readable before opening |
+| Render startup with TLS database configuration | No GSSAPI/Kerberos probe; VerifyFull remains enforced |
 | 320px, 390px, 768px, 1440px | Readable forms/cards; no horizontal overflow |
 
 Google/KSE access changes are not pushed instantly into an existing app session. Account disable/revocation in our database is separate. A website hostname change can require sign-in once even when the database is preserved.
 
 ## Event-source review
 
-Review docs/EVENT_SOURCES.md and docs/events-from-forms.json. Confirm missing years/times/venues/source links before publishing drafts. The imported seminar already belongs in past events. Do not invent future event dates or create fake public attendees to make a demo look active. Event images are low-resolution originals extracted from the supplied Forms export; readable details are repeated as normal text.
+Review docs/EVENT_SOURCES.md and docs/events-from-forms.json. Published events can have missing years/times/venues/source links; leave unknown timestamps NULL and display confirmation hints. Add confirmed details when available. The imported seminar already belongs in past events. Do not invent future event dates or create fake public attendees to make a demo look active. Event images are low-resolution originals extracted from the supplied Forms export; readable details are repeated as normal text.
 
 ## Measurement review
 

@@ -8,13 +8,13 @@
     "ImagePath": "",
     "StartsAt": null,
     "EndsAt": null,
-    "IsPublished": false,
+    "IsPublished": true,
     "IsCancelled": false
   },
   {
     "Id": "1229e702-077f-5418-b6f8-d02e0bc83b33",
     "Title": "A second birth for the Sine-beta process",
-    "Description": "KSE Mathematics Seminar with Thomas Leble, Simons Professor in the Mathematics Department at KSE. A new proof of the existence of the Sine-beta point process using its statistical-physics interpretation. The supplied announcement gives 2 December 2026, 16:30-17:30.",
+    "Description": "KSE Mathematics Seminar with Thomas Leble, Simons Professor in the Mathematics Department at KSE. A new proof of the existence of the Sine-beta point process using its statistical-physics interpretation.",
     "Location": "KSE Campus Obolon, Obolonska Naberezhna 19, building 3, room [3.1]",
     "SourceUrl": "https://forms.kse.ua/ssokseorgua/form/AsecondbirthfortheSinebetaprocess/formperma/_tPQjtaa01r2ZQXfb48l3OC9JPZhtUKdlSsLa_fx1-o",
     "ImagePath": "/images/events/sine-beta-seminar.png",
@@ -32,7 +32,7 @@
     "ImagePath": "/images/events/cinema-ebenezer.png",
     "StartsAt": null,
     "EndsAt": null,
-    "IsPublished": false,
+    "IsPublished": true,
     "IsCancelled": false
   },
   {
@@ -44,7 +44,7 @@
     "ImagePath": "/images/events/temporarily-permanent.png",
     "StartsAt": null,
     "EndsAt": null,
-    "IsPublished": false,
+    "IsPublished": true,
     "IsCancelled": false
   },
   {
@@ -56,7 +56,7 @@
     "ImagePath": "/images/events/orchestra.png",
     "StartsAt": null,
     "EndsAt": null,
-    "IsPublished": false,
+    "IsPublished": true,
     "IsCancelled": false
   },
   {
@@ -68,7 +68,7 @@
     "ImagePath": "/images/events/ice-rink.png",
     "StartsAt": null,
     "EndsAt": null,
-    "IsPublished": false,
+    "IsPublished": true,
     "IsCancelled": false
   },
   {
@@ -80,7 +80,7 @@
     "ImagePath": "",
     "StartsAt": null,
     "EndsAt": null,
-    "IsPublished": false,
+    "IsPublished": true,
     "IsCancelled": false
   },
   {
@@ -92,7 +92,7 @@
     "ImagePath": "/images/events/underground-standup.png",
     "StartsAt": null,
     "EndsAt": null,
-    "IsPublished": false,
+    "IsPublished": true,
     "IsCancelled": false
   },
   {
@@ -104,7 +104,7 @@
     "ImagePath": "/images/events/underground-standup.png",
     "StartsAt": null,
     "EndsAt": null,
-    "IsPublished": false,
+    "IsPublished": true,
     "IsCancelled": false
   },
   {
@@ -116,7 +116,7 @@
     "ImagePath": "/images/events/underground-standup.png",
     "StartsAt": null,
     "EndsAt": null,
-    "IsPublished": false,
+    "IsPublished": true,
     "IsCancelled": false
   }
 ]

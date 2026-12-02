@@ -76,7 +76,7 @@ public sealed class EventFlowServiceTests
     [InlineData("cancelled")]
     [InlineData("started")]
     [InlineData("draft-event")]
-    [InlineData("missing-date")]
+    [InlineData("ended-without-start")]
     public async Task JoiningRequiresEligibleUserAndUpcomingPublishedEvent(string condition)
     {
         switch (condition)
@@ -86,10 +86,28 @@ public sealed class EventFlowServiceTests
             case "cancelled": item.IsCancelled = true; break;
             case "started": item.StartsAt = now; break;
             case "draft-event": item.IsPublished = false; break;
-            case "missing-date": item.StartsAt = null; break;
+            case "ended-without-start": item.StartsAt = null; item.EndsAt = now; break;
         }
         Assert.False((await new EventFlowService(store, settings, Clock).SetInterestAsync(user.Id, item.Id, true)).Success);
         Assert.Empty(store.Interests); Assert.Empty(store.Usage);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task InterestAndContactWorkWithIncompleteSchedule(bool missingStart, bool missingEnd)
+    {
+        if (missingStart) item.StartsAt = null;
+        if (missingEnd) item.EndsAt = null;
+        var service = new EventFlowService(store, settings, Clock);
+        Assert.True((await service.SetInterestAsync(user.Id, item.Id, true)).Success);
+        var peer = new UserAccount { Id = Guid.NewGuid(), DisplayName = "Peer", SlackMemberId = "W012ABCDEF", IsPublished = true };
+        store.Users.Add(peer.Id, peer);
+        store.Interests[(peer.Id, item.Id)] = new() { UserId = peer.Id, EventId = item.Id, IsActive = true };
+        Assert.Equal("https://example-kse.slack.com/team/W012ABCDEF", await service.ContactAsync(user.Id, item.Id, peer.Id));
+        Assert.Single(store.Usage, x => x.Action == "interest_joined");
+        Assert.Single(store.Usage, x => x.Action == "contact_attempt");
     }
 
     [Fact]
@@ -135,6 +153,7 @@ public sealed class EventFlowServiceTests
     [InlineData("before-looking")]
     [InlineData("no-contact-agreement")]
     [InlineData("attendance-before-end")]
+    [InlineData("attendance-unknown-end")]
     [InlineData("attendance-no-agreement")]
     public async Task InvalidCheckInDoesNotWriteOrCount(string condition)
     {
@@ -147,11 +166,12 @@ public sealed class EventFlowServiceTests
             "future-date" => input with { FirstContactDate = DateOnly.FromDateTime(now.AddDays(1).DateTime) },
             "before-looking" => input with { FirstContactDate = DateOnly.FromDateTime(now.AddDays(-2).DateTime) },
             "no-contact-agreement" => input with { Contacted = false, FirstContactDate = null, Agreed = true },
-            "attendance-before-end" => input with { Agreed = true, AttendedTogether = true },
+            "attendance-before-end" or "attendance-unknown-end" => input with { Agreed = true, AttendedTogether = true },
             "attendance-no-agreement" => input with { Agreed = false, AttendedTogether = true },
             _ => input
         };
         if (condition == "no-interest") store.Interests.Clear();
+        if (condition == "attendance-unknown-end") item.EndsAt = null;
         Assert.False((await new CheckInService(store, Clock).SaveAsync(user.Id, item.Id, input)).Success);
         Assert.Empty(store.CheckIns); Assert.Empty(store.Usage);
     }

@@ -55,6 +55,24 @@ public sealed class PostgresPersistenceTests
             await store.SaveCheckInAsync(new() { UserId = user.Id, EventId = item.Id, Contacted = false, UpdatedAt = now });
             Assert.Null((await store.GetCheckInAsync(user.Id, item.Id))!.AttendedTogether);
 
+            var undated = new CommunityEvent { Id = Guid.NewGuid(), Title = "Date pending", IsPublished = true };
+            var startOnly = new CommunityEvent { Id = Guid.NewGuid(), Title = "End pending", StartsAt = now.AddDays(2), IsPublished = true };
+            var pastStartOnly = new CommunityEvent { Id = Guid.NewGuid(), Title = "Already started", StartsAt = now.AddDays(-1), IsPublished = true };
+            db.Events.AddRange(undated, startOnly, pastStartOnly);
+            await db.SaveChangesAsync(); // Latest migration permits published events with partial/no times.
+            var current = await store.ListEventsAsync(user.Id, false, now);
+            Assert.Equal(3, current.Count);
+            Assert.Equal(undated.Id, current.Last().Event.Id);
+            Assert.Equal(pastStartOnly.Id, Assert.Single(await store.ListEventsAsync(user.Id, true, now)).Event.Id);
+            await store.SetInterestAsync(user.Id, undated.Id, true, now);
+            await store.SetInterestAsync(user.Id, undated.Id, true, now);
+            await store.SetInterestAsync(user.Id, startOnly.Id, true, now);
+            await store.SetInterestAsync(user.Id, pastStartOnly.Id, true, now);
+            Assert.True(await store.HasInterestAsync(user.Id, undated.Id, true));
+            Assert.True(await store.HasInterestAsync(user.Id, startOnly.Id, true));
+            Assert.False(await store.HasInterestAsync(user.Id, pastStartOnly.Id, true));
+            Assert.Single(await db.UsageEvents.Where(x => x.EventId == undated.Id && x.Action == "interest_joined").ToListAsync());
+
             using var rsa = RSA.Create(2048);
             var certificateRequest = new CertificateRequest("CN=Postgres test only", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             using var cert = certificateRequest.CreateSelfSigned(now.AddDays(-1), now.AddDays(30));
@@ -76,7 +94,7 @@ public sealed class PostgresPersistenceTests
             Assert.Empty(await db.Interests.AsNoTracking().ToListAsync());
             Assert.Empty(await db.CheckIns.AsNoTracking().ToListAsync());
             Assert.Empty(await db.UsageEvents.AsNoTracking().ToListAsync());
-            Assert.Single(await db.Events.AsNoTracking().ToListAsync());
+            Assert.Equal(4, await db.Events.CountAsync());
         }
         finally
         {

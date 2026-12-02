@@ -73,8 +73,6 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                     b.ToTable("Events", "ksematch", t =>
                         {
                             t.HasCheckConstraint("event_time_order", "\"EndsAt\" >= \"StartsAt\"");
-
-                            t.HasCheckConstraint("published_event_has_times", "NOT \"IsPublished\" OR (\"StartsAt\" IS NOT NULL AND \"EndsAt\" IS NOT NULL)");
                         });
                 });
 

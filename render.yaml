@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: ksematch-login
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Authentication__Google__ClientId
+        sync: false
+      - key: Authentication__Google__ClientSecret
+        sync: false
+      - key: Authentication__Google__AllowedEmailDomain
+        value: kse.org.ua
+      - key: Authentication__Google__AllowedHostedDomains
+        value: kse.org.ua
+      - key: Site__ContactEmail
+        sync: false
+# Public origin is derived from Render's RENDER_EXTERNAL_URL.
+# For a custom domain, explicitly set Site__PublicOrigin to its HTTPS origin
+# and register that domain's /signin-google callback with Google.

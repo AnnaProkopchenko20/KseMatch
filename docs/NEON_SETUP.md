@@ -20,7 +20,9 @@ Review and run these files in order in the SQL Editor of **each intended project
 
 1. `scripts/database/01-schema.sql`: generated idempotent EF migration SQL.
 2. `scripts/database/02-runtime-role.sql`: creates restricted `ksematch_app` and grants only required access.
-3. Optional `scripts/database/03-events-from-forms.sql`: inserts source events. Nine are drafts with incomplete schedules; the dated seminar is already in the past. It does not invent times or overwrite later curation.
+3. Optional `scripts/database/03-events-from-forms.sql`: imports and publishes the ten source announcements, leaving unknown times NULL. It preserves existing text/dates and cancels no events, but explicitly republishes non-cancelled source IDs on rerun. The dated seminar is already past.
+
+**Existing databases created with the initial migration:** apply `scripts/database/05-optional-event-details.sql` first, then run the updated `03-events-from-forms.sql`. This removes the old complete-schedule rule and records the new EF migration; it does not recreate tables or remove data. The full 01-schema.sql already includes this migration for fresh databases.
 
 Do not manually create application tables separately. Future schema changes must also be migrations. The running web app never performs migrations and should not receive owner credentials.
 
@@ -48,7 +50,7 @@ Click **Connect**. Select `neondb`, the intended branch and **ksematch_app**. En
 Host=YOUR-POOLED-HOST;Port=5432;Database=neondb;Username=ksematch_app;Password=YOUR-PASSWORD;SSL Mode=VerifyFull;Maximum Pool Size=10;Minimum Pool Size=0;Timeout=20;Command Timeout=30
 ```
 
-Use the exact hostname from Neon. Keep passwords and complete connection strings out of Git and chat. Quote/escape a password containing semicolons or quotes using Npgsql connection-string rules. Do not add Trust Server Certificate or downgrade SSL validation.
+The runtime uses validated TLS and disables Npgsql GSSAPI probing automatically, avoiding missing Kerberos-library noise in the Linux container. This does not disable TLS. Use the exact hostname from Neon. Keep passwords and complete connection strings out of Git and chat. Quote/escape a password containing semicolons or quotes using Npgsql connection-string rules. Do not add Trust Server Certificate or downgrade SSL validation.
 
 Separately save an owner connection with pooling OFF for migrations/backups. This is not the Render runtime connection. The optional PostgreSQL integration test uses a development owner connection to create its own temporary database.
 
@@ -105,7 +107,7 @@ The initial switch away from old memory-only keys signs existing users out once.
 
 ## 7. Curate events
 
-The source export and six extracted images are documented in `docs/EVENT_SOURCES.md`. Drafts stay out of member pages. Fill the real start/end timestamps, location and official source, then explicitly publish:
+The source export and six extracted images are documented in `docs/EVENT_SOURCES.md`. Drafts stay out of member pages, but publication does not require a complete schedule. Leave unknown timestamps NULL and unknown text fields empty. The following example shows how to add confirmed details later; do not copy its dates as real data:
 
 ```sql
 -- Replace the ID and confirmed values; do not use invented dates.
@@ -118,7 +120,7 @@ SET "StartsAt" = TIMESTAMPTZ '2026-12-06 18:00:00+02',
 WHERE "Id" = 'REPLACE-WITH-EVENT-UUID';
 ```
 
-The timestamps above illustrate syntax only. Keep the JSON/SQL source record IDs stable. To cancel an event, set IsCancelled=true; members can still withdraw and check in. Publishing does not mean official organiser registration. No user event-creation UI is included.
+The timestamps above illustrate syntax only. Keep the JSON/SQL source record IDs stable. Undated events remain in Upcoming, after dated events. Without an end time, a known start moves an event to Past at that start; new interests close then. Slack handoffs remain available to published interested members until a known end or cancellation. Attendance reporting requires a confirmed end time; contact/agreement can be reported earlier. To cancel an event, set IsCancelled=true; members can still withdraw and check in. Publishing does not mean official organiser registration. No user event-creation UI is included.
 
 ## 8. Verification, backup and retention
 

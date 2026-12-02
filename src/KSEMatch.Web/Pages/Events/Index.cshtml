@@ -1,0 +1,22 @@
+@page "/events"
+@model KSEMatch.Web.Pages.Events.IndexModel
+@{ ViewData["Title"] = Model.Past ? "Past events" : "Events"; }
+<section class="flow-section"><div class="container">
+    <div class="flow-heading"><div><p class="eyebrow">FIND YOUR PEOPLE</p><h1>@(Model.Past ? "Past community events" : "Upcoming community events")</h1><p>Find an event, meet interested KSE peers, and make plans on Slack.</p></div><a class="button button-secondary" asp-page="/Profile">My profile</a></div>
+    <nav class="flow-tabs" aria-label="Event dates"><a class="@(Model.Past ? "" : "selected")" asp-page="/Events/Index">Upcoming</a><a class="@(Model.Past ? "selected" : "")" asp-page="/Events/Index" asp-route-past="true">Past events &amp; check-ins</a></nav>
+    @if (TempData["Notice"] is string notice) { <p class="notice" role="status">@notice</p> }
+    @if (Model.Events.Count == 0)
+    {
+        <div class="empty-card"><h2>@(Model.Past ? "No past events yet." : "No upcoming events yet.")</h2><p>The team is curating the event list. Check back soon.</p></div>
+    }
+    <div class="event-grid">
+    @foreach (var entry in Model.Events)
+    {
+        <article class="event-card">
+            @if (!string.IsNullOrWhiteSpace(entry.Event.ImagePath)) { <img class="event-cover" src="@entry.Event.ImagePath" alt="" loading="lazy" /> }
+            else { <div class="event-placeholder" aria-hidden="true">KSEMatch<span>Find company. Make plans.</span></div> }
+            <div class="event-card-content"><p class="eyebrow">@(entry.Event.IsCancelled ? "CANCELLED" : entry.IsInterested ? "YOU'RE INTERESTED" : "COMMUNITY EVENT")</p><h2><a asp-page="/Events/Details" asp-route-id="@entry.Event.Id">@entry.Event.Title</a></h2><p class="event-meta">@EventDisplay.When(entry.Event.StartsAt)<br />@entry.Event.Location</p><p class="event-excerpt">@entry.Event.Description</p><div class="event-card-bottom"><span>@entry.InterestedCount interested</span><a class="button button-small" asp-page="/Events/Details" asp-route-id="@entry.Event.Id">Open event</a></div></div>
+        </article>
+    }
+    </div>
+</div></section>

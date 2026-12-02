@@ -5,6 +5,8 @@ using KSEMatch.Application.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Options;
+using KSEMatch.Infrastructure.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace KSEMatch.Infrastructure.Authentication;
 
@@ -22,7 +24,7 @@ public sealed class GoogleAuthenticationEvents(
         return Task.CompletedTask;
     }
 
-    public override Task TokenValidated(TokenValidatedContext context)
+    public override async Task TokenValidated(TokenValidatedContext context)
     {
         var decision = access.Evaluate(GoogleIdentityMapper.Map(context.Principal));
         if (decision != AccountAccessResult.Allowed)
@@ -33,15 +35,24 @@ public sealed class GoogleAuthenticationEvents(
                 _ => "invalid-identity"
             };
             context.Fail("Account is not eligible for KSEMatch.");
-            return Task.CompletedTask;
+            return;
         }
 
         // Keep only the identity information needed for our encrypted session.
         var claims = context.Principal!.Claims.Where(c =>
-            c.Type is "sub" or "email" or "email_verified" or "hd");
+            c.Type is "sub" or "email" or "email_verified" or "hd").ToList();
+        var provider = context.HttpContext.RequestServices;
+        if (provider.GetRequiredService<IOptions<DatabaseSettings>>().Value.IsConfigured)
+        {
+            var user = await provider.GetRequiredService<IEventFlowStore>().GetOrCreateUserAsync(
+                "https://accounts.google.com", context.Principal.FindFirstValue("sub")!,
+                provider.GetRequiredService<TimeProvider>().GetUtcNow(), context.HttpContext.RequestAborted);
+            if (user.IsDisabled) { context.Fail("Account disabled."); return; }
+            claims.Add(new Claim(AuthenticationDefaults.UserIdClaim, user.Id.ToString()));
+            claims.Add(new Claim(AuthenticationDefaults.SessionVersionClaim, user.SessionVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
         context.Principal = new ClaimsPrincipal(new ClaimsIdentity(
             claims, AuthenticationDefaults.GoogleScheme, "email", "role"));
-        return Task.CompletedTask;
     }
 
     public override Task RemoteFailure(RemoteFailureContext context)

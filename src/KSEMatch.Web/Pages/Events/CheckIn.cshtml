@@ -1,0 +1,13 @@
+@page "/events/{id:guid}/check-in"
+@model KSEMatch.Web.Pages.Events.CheckInModel
+@{ ViewData["Title"] = "Meetup check-in"; }
+<section class="flow-section"><div class="container narrow-container"><a class="back-link" asp-page="/Events/Details" asp-route-id="@Model.Event.Id">Back to event</a><div class="flow-card"><p class="eyebrow">A QUICK CHECK-IN</p><h1>How did it go?</h1><p>@Model.Event.Title</p><p class="caption">These answers are private to the project team and help evaluate whether KSEMatch works. Leave outcomes you don't know yet unanswered.</p>
+@if (Model.Error is not null) { <p class="notice validation-message" role="alert">@Model.Error</p> }
+<form method="post" class="flow-form">
+<label asp-for="Contacted">Did you make or receive contact about this event through KSEMatch?</label><select asp-for="Contacted" required><option value="">Choose an answer</option><option value="true">Yes</option><option value="false">No</option></select>
+<label asp-for="FirstContactDate">If yes, when did the first contact happen? (Kyiv date)</label><input asp-for="FirstContactDate" type="date" />
+<label asp-for="Agreed">Did you agree to attend together?</label><select asp-for="Agreed"><option value="">Not answered yet</option><option value="true">Yes</option><option value="false">No</option></select>
+@if (Model.Ended) { <label asp-for="AttendedTogether">Did you actually attend together?</label><select asp-for="AttendedTogether"><option value="">Not answered</option><option value="true">Yes</option><option value="false">No</option></select> }
+else { <p class="notice">Attendance can be reported after the event ends.</p> }
+<label asp-for="Helped">Did KSEMatch help arrange the meetup?</label><select asp-for="Helped"><option value="">Not answered yet</option><option value="true">Yes</option><option value="false">No</option></select>
+<button class="button">Save check-in</button></form></div></div></section>

@@ -6,7 +6,7 @@ builder.Logging.ClearProviders();
 builder.Logging.AddSimpleConsole(options => options.SingleLine = true);
 
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure();
+builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
 builder.Services.AddWebPresentation();
 builder.ConfigureHosting();
 

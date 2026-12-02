@@ -7,6 +7,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.9" PrivateAssets="all" />
     <ProjectReference Include="../KSEMatch.Application/KSEMatch.Application.csproj" />
     <ProjectReference Include="../KSEMatch.Infrastructure/KSEMatch.Infrastructure.csproj" />
   </ItemGroup>

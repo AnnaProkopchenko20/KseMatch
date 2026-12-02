@@ -20,10 +20,17 @@ public static class WebApplicationExtensions
         app.UseExceptionHandler("/error");
         app.UseStatusCodePagesWithReExecute("/error", "?status={0}");
         app.UseStaticFiles();
+        app.MapWhen(context => context.Request.Path == "/healthz", health => health.Run(async context =>
+        {
+            if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+            { context.Response.StatusCode = StatusCodes.Status405MethodNotAllowed; return; }
+            context.Response.ContentType = "text/plain; charset=utf-8";
+            if (!HttpMethods.IsHead(context.Request.Method)) await context.Response.WriteAsync("healthy");
+        }));
         app.UseRouting();
+        app.UseMiddleware<DatabaseUnavailableMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapGet("/healthz", () => Results.Text("healthy")).AllowAnonymous();
         app.MapRazorPages();
     }
 }

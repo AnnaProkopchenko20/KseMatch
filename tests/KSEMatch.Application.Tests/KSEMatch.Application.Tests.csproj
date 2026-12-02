@@ -13,4 +13,5 @@
     <ProjectReference Include="../../src/KSEMatch.Application/KSEMatch.Application.csproj" />
   </ItemGroup>
   <ItemGroup><Using Include="Xunit" /></ItemGroup>
+  <ItemGroup><Compile Include="../TestSupport/MemoryEventFlowStore.cs" Link="TestSupport/MemoryEventFlowStore.cs" /></ItemGroup>
 </Project>

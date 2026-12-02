@@ -7,8 +7,9 @@ using Microsoft.Extensions.Options;
 
 namespace KSEMatch.Web.Pages;
 
-public sealed class LoginModel(IOptions<GoogleLoginOptions> google) : PageModel
+public sealed class LoginModel(IOptions<GoogleLoginOptions> google, TimeProvider clock) : PageModel
 {
+    [BindProperty] public bool RememberDevice { get; set; }
     public bool LoginAvailable => google.Value.IsConfigured;
     public IActionResult OnGet() => User.Identity?.IsAuthenticated == true ? RedirectToPage("/Account") : Page();
 
@@ -21,9 +22,9 @@ public sealed class LoginModel(IOptions<GoogleLoginOptions> google) : PageModel
         return Challenge(new AuthenticationProperties
         {
             RedirectUri = "/account",
-            IsPersistent = false,
+            IsPersistent = RememberDevice,
             AllowRefresh = false,
-            ExpiresUtc = DateTimeOffset.UtcNow.Add(AuthenticationDefaults.SessionLifetime)
+            ExpiresUtc = clock.GetUtcNow().Add(RememberDevice ? AuthenticationDefaults.RememberedLifetime : AuthenticationDefaults.SessionLifetime)
         }, AuthenticationDefaults.GoogleScheme);
     }
 }

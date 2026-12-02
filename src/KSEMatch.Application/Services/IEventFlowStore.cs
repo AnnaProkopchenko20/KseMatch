@@ -1,0 +1,21 @@
+using KSEMatch.Application.Models;
+
+namespace KSEMatch.Application.Services;
+
+// Operations required by this small use case, not a generic repository framework.
+public interface IEventFlowStore
+{
+    Task<UserAccount> GetOrCreateUserAsync(string issuer, string subject, DateTimeOffset now, CancellationToken ct = default);
+    Task<UserAccount?> GetUserAsync(Guid userId, CancellationToken ct = default);
+    Task SaveProfileAsync(Guid userId, ProfileInput input, DateTimeOffset now, CancellationToken ct = default);
+    Task RevokeSessionsAsync(Guid userId, CancellationToken ct = default);
+    Task DeleteUserAsync(Guid userId, CancellationToken ct = default);
+    Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default);
+    Task<CommunityEvent?> GetEventAsync(Guid eventId, CancellationToken ct = default);
+    Task<IReadOnlyList<PublicProfile>> InterestedPeopleAsync(Guid eventId, CancellationToken ct = default);
+    Task<bool> HasInterestAsync(Guid userId, Guid eventId, bool activeOnly, CancellationToken ct = default);
+    Task SetInterestAsync(Guid userId, Guid eventId, bool active, DateTimeOffset now, CancellationToken ct = default);
+    Task RecordUsageAsync(Guid userId, Guid? eventId, string action, DateTimeOffset now, CancellationToken ct = default);
+    Task<EventCheckIn?> GetCheckInAsync(Guid userId, Guid eventId, CancellationToken ct = default);
+    Task SaveCheckInAsync(EventCheckIn checkIn, CancellationToken ct = default);
+}

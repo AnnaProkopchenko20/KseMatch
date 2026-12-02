@@ -1,13 +1,22 @@
 @page "/account"
 @model AccountModel
-@{
-    ViewData["Title"] = "You're signed in";
-}
+@{ ViewData["Title"] = "My account"; }
 <section class="state-section"><div class="container"><div class="state-card">
-    <span class="success-icon" aria-hidden="true">✓</span><p class="eyebrow">KSE GOOGLE ACCOUNT VERIFIED</p><h1>You're signed in.</h1><p>Thanks for trying the first step of KSEMatch.</p>
-    <div class="identity-box"><span class="field-label">Your signed-in account</span><strong>@Model.Email</strong><span class="caption">Visible only to you on this page.</span></div>
-    <div class="notice"><strong>That's everything for this pilot.</strong><p>Event discovery and finding company will come later. No public profile has been created.</p></div>
-    <p class="caption">Your session expires after one hour. If the app restarts, you may need to sign in again.</p>
-    <div class="button-row"><a class="button button-secondary" asp-page="/Index">Back to home</a><form method="post" asp-page-handler="SignOut"><button class="button" type="submit">Sign out <span aria-hidden="true">→</span></button></form></div>
-    <p class="caption">Signing out here keeps you signed in to Google.</p>
+    <p class="eyebrow">KSE GOOGLE ACCOUNT VERIFIED</p><h1>You're signed in.</h1>
+    <div class="identity-box"><span class="field-label">Your signed-in account</span><strong>@Model.Email</strong><span class="caption">Your email is visible only to you on this page.</span></div>
+    @if (Model.EventsAvailable)
+    {
+        <div class="button-row"><a class="button" asp-page="/Events/Index">Browse events</a><a class="button button-secondary" asp-page="/Profile">Edit my profile</a></div>
+        <p class="caption">A normal session lasts up to 12 hours. Remembered sessions last up to seven days. Signing out here keeps you signed in to Google.</p>
+        <div class="button-row"><form method="post" asp-page-handler="SignOut"><button class="button button-secondary">Sign out this browser</button></form><form method="post" asp-page-handler="Revoke"><button class="button button-secondary">Sign out all devices</button></form></div>
+        <details class="delete-account"><summary>Delete my KSEMatch account</summary><p>This removes your profile, interests, check-ins and linked usage records. It does not delete anything in Google or Slack. Signing in again creates a new blank account.</p>
+        @if (Model.Error is not null) { <p class="notice" role="alert">@Model.Error</p> }
+        <form method="post" asp-page-handler="Delete" class="flow-form"><label for="confirmation">Type DELETE to confirm</label><input id="confirmation" name="confirmation" autocomplete="off" required /><button class="button button-danger">Delete account</button></form></details>
+    }
+    else
+    {
+        <p class="notice">The team is configuring event features. Your sign-in works, but no app profile has been stored.</p>
+        <p class="caption">Without a configured database, session keys remain temporary and a restart signs you out. A normal session lasts up to 12 hours.</p>
+        <form method="post" asp-page-handler="SignOut"><button class="button">Sign out</button></form>
+    }
 </div></div></section>

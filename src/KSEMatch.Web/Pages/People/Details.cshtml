@@ -1,0 +1,10 @@
+@page "/people/{id:guid}"
+@model KSEMatch.Web.Pages.People.DetailsModel
+@{ ViewData["Title"] = "Community profile"; }
+<section class="flow-section"><div class="container narrow-container"><a class="back-link" asp-page="/Events/Index">Back to events</a><div class="flow-card"><p class="eyebrow">KSE COMMUNITY MEMBER</p><h1>@Model.Profile.DisplayName</h1><p>This member has chosen to share their name and Slack contact with signed-in KSE members.</p><p>Slack member ID: <strong>@Model.Profile.SlackMemberId</strong></p>
+@if (Model.IsOwnProfile)
+{ <a class="text-link" asp-page="/Profile">This is your profile. Edit it here →</a> }
+else if (Model.EventId is { } eventId && Model.SlackUrl is not null)
+{ <div class="button-row"><form method="post" asp-page="/Events/Details" asp-page-handler="Contact" asp-route-id="@eventId"><input type="hidden" name="personId" value="@Model.Profile.Id" /><button class="button">Open Slack profile</button></form><a class="button button-secondary" asp-page="/Events/Details" asp-route-id="@eventId">Back to event</a></div> }
+else { <p class="caption">Use this person's active event listing to open a contact handoff.</p> }
+<p class="caption">Slack contact ownership is self-reported. Opening a profile does not send a message.</p></div></div></section>

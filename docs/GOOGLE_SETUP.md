@@ -1,6 +1,6 @@
 # Google login: quick setup
 
-You need an **OAuth client ID and client secret**, not an API key, service account, or manually generated user token. The app automatically obtains and validates the temporary user tokens during sign-in. A database is not required.
+You need an **OAuth client ID and client secret**, not an API key, service account, or manually generated user token. The app automatically obtains and validates the temporary user tokens during sign-in. A database is not required for login-only mode. See [Neon setup](NEON_SETUP.md) before enabling stored profiles and persistent sessions.
 
 ## 1. Create or choose a Google Cloud project
 
@@ -78,9 +78,9 @@ For this initial pilot, the same testing client can have both local and Render c
 | Wrong KSE account message | Actual corporate account, verified email, exact email domain, and signed Workspace `hd` |
 | `admin_policy_enforced`, app blocked, or administrator approval needed | KSE Workspace administrator must decide whether to permit the app; code cannot override their policy |
 | Login cancelled | Retry if desired; no app session was created |
-| Login fails after a deploy/cold start | Retry the whole flow; app encryption keys intentionally change on restart |
+| Login fails after a deploy/cold start | In login-only mode refresh /login and retry. With database-backed keys, confirm the same database, certificate and environment name are in use |
 | Local browser certificate warning | Run `dotnet dev-certs https --trust`, then reopen `https://localhost:7147` |
 
-Keep the client ID, requested scopes (`openid email`), deployed URL, and any non-sensitive Google error code ready if asking the academic director/IT for help. They do **not** need your client secret. Database access is a separate request for the next phase.
+Keep the client ID, requested scopes (`openid email`), deployed URL, and any non-sensitive Google error code ready if asking the academic director/IT for help. They do **not** need your client secret. Database and session-certificate configuration is documented in NEON_SETUP.md.
 
 Official documentation: [Google OIDC setup](https://developers.google.com/identity/openid-connect/openid-connect), [Google audience settings](https://support.google.com/cloud/answer/15549945?hl=en), [Workspace administrative controls](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview).

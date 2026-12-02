@@ -1,0 +1,41 @@
+@page "/"
+@{
+    ViewData["Title"] = "Find your event company";
+}
+<section class="hero">
+    <div class="container hero-grid">
+        <div class="hero-copy">
+            <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> A space for the KSE community · @@kse.org.ua</p>
+            <h1>Find someone<br class="desktop-break" /> from KSE to attend events with.</h1>
+            <p class="hero-description">An interesting lecture. A campus meetup. Someone to go with. KSEMatch is being built to help you find people who are interested in the same events and connect on Slack before you go.</p>
+            <div class="button-row">
+                <a class="button" asp-page="/Login">Sign in with KSE Google <span aria-hidden="true">→</span></a>
+                <a class="button button-secondary" href="#how-it-works">See how it works</a>
+            </div>
+            <p class="caption">No separate password. This pilot currently tests Google sign-in.</p>
+        </div>
+        <figure class="hero-figure">
+            <img class="hero-photo" src="~/images/community.jpg" width="1054" height="876" alt="People chatting around a table in a bright university gathering space" fetchpriority="high" />
+            <figcaption><span class="photo-dot" aria-hidden="true"></span> Better with company.</figcaption>
+        </figure>
+    </div>
+</section>
+
+<section class="section" id="how-it-works" aria-labelledby="how-title">
+    <div class="container">
+        <div class="section-heading"><p class="eyebrow">THE IDEA IS SIMPLE</p><h2 id="how-title">From finding an event to meeting at the door.</h2><p>A dedicated place to find company, with conversations happening where your community already is.</p></div>
+        <div class="steps-grid">
+            <article class="step-card"><div class="step-top"><span class="step-number">01. Verify</span><span class="tag tag-live">Try now</span></div><h3>Sign in with KSE Google</h3><p>Use your corporate Google account. No new password, and no access to your inbox.</p></article>
+            <article class="step-card"><div class="step-top"><span class="step-number">02. Discover</span><span class="tag">Planned</span></div><h3>Find your next event</h3><p>Browse upcoming lectures, networking events, and campus meetups that interest you.</p></article>
+            <article class="step-card"><div class="step-top"><span class="step-number">03. Connect</span><span class="tag">Planned</span></div><h3>See who wants company</h3><p>Find interested peers and reach out directly through their shared Slack link.</p></article>
+            <article class="step-card"><div class="step-top"><span class="step-number">04. Meet up</span><span class="tag">Planned</span></div><h3>Make a plan together</h3><p>Agree on a time and place. Afterward, tell us whether KSEMatch helped you meet.</p></article>
+        </div>
+    </div>
+</section>
+
+<section class="section section-tinted" id="why-ksematch" aria-labelledby="why-title">
+    <div class="container why-grid">
+        <article class="reason-card"><p class="eyebrow">A LITTLE LESS “ANYONE WANT TO GO?”</p><h2 id="why-title">Your friends can be busy.<br />Your plans don't have to wait.</h2><p>We started KSEMatch because finding company for a specific event can be surprisingly difficult—even in a community full of interesting people.</p><p>The aim is simple: make it easier to find someone who already wants to go, then take the conversation to Slack.</p><a class="text-link" asp-page="/Login">Try the sign-in pilot <span aria-hidden="true">→</span></a></article>
+        <article class="privacy-card"><span class="icon-box" aria-hidden="true">↗</span><h3>A small start. Clear boundaries.</h3><p>This version verifies Google sign-in for KSE community members. It does not create a profile, publish your email, or store an event history.</p><ul class="check-list"><li>Your password stays with Google</li><li>No Gmail, Drive, or Calendar permissions</li><li>No public member directory</li></ul><a class="text-link" asp-page="/Privacy">Read about privacy <span aria-hidden="true">→</span></a></article>
+    </div>
+</section>

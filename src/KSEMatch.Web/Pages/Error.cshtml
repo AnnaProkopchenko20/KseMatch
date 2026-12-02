@@ -1,0 +1,15 @@
+@page "/error"
+@model ErrorModel
+@{
+    ViewData["Title"] = "Page unavailable";
+}
+<section class="state-section">
+    <div class="container">
+        <div class="state-card">
+            <p class="eyebrow">KSEMATCH</p>
+            <h1>@Model.Heading</h1>
+            <p>@Model.Explanation</p>
+            <a class="button" asp-page="@Model.RecoveryPage">@Model.RecoveryLabel <span aria-hidden="true">→</span></a>
+        </div>
+    </div>
+</section>

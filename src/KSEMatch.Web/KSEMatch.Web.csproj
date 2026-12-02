@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>ksematch-login-poc-2026</UserSecretsId>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../KSEMatch.Application/KSEMatch.Application.csproj" />
+    <ProjectReference Include="../KSEMatch.Infrastructure/KSEMatch.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

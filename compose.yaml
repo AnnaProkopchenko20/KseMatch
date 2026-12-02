@@ -1,0 +1,14 @@
+services:
+  web:
+    build: .
+    env_file: .env
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+# Docker listens on HTTP behind a TLS proxy. For local Google-login testing,
+# use the documented dotnet HTTPS launch instead, or supply your own TLS proxy.

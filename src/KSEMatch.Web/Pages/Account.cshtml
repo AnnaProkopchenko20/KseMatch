@@ -1,0 +1,13 @@
+@page "/account"
+@model AccountModel
+@{
+    ViewData["Title"] = "You're signed in";
+}
+<section class="state-section"><div class="container"><div class="state-card">
+    <span class="success-icon" aria-hidden="true">✓</span><p class="eyebrow">KSE GOOGLE ACCOUNT VERIFIED</p><h1>You're signed in.</h1><p>Thanks for trying the first step of KSEMatch.</p>
+    <div class="identity-box"><span class="field-label">Your signed-in account</span><strong>@Model.Email</strong><span class="caption">Visible only to you on this page.</span></div>
+    <div class="notice"><strong>That's everything for this pilot.</strong><p>Event discovery and finding company will come later. No public profile has been created.</p></div>
+    <p class="caption">Your session expires after one hour. If the app restarts, you may need to sign in again.</p>
+    <div class="button-row"><a class="button button-secondary" asp-page="/Index">Back to home</a><form method="post" asp-page-handler="SignOut"><button class="button" type="submit">Sign out <span aria-hidden="true">→</span></button></form></div>
+    <p class="caption">Signing out here keeps you signed in to Google.</p>
+</div></div></section>

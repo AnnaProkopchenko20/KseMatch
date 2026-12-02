@@ -1,0 +1,17 @@
+using KSEMatch.Infrastructure;
+using KSEMatch.Web.Extensions;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Logging.ClearProviders();
+builder.Logging.AddSimpleConsole(options => options.SingleLine = true);
+
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure();
+builder.Services.AddWebPresentation();
+builder.ConfigureHosting();
+
+var app = builder.Build();
+app.UseWebPipeline();
+app.Run();
+
+public partial class Program { }

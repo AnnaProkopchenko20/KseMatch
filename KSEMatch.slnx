@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/KSEMatch.Application/KSEMatch.Application.csproj" />
+  <Project Path="src/KSEMatch.Infrastructure/KSEMatch.Infrastructure.csproj" />
+  <Project Path="src/KSEMatch.Web/KSEMatch.Web.csproj" />
+  <Project Path="tests/KSEMatch.Application.Tests/KSEMatch.Application.Tests.csproj" />
+  <Project Path="tests/KSEMatch.Web.IntegrationTests/KSEMatch.Web.IntegrationTests.csproj" />
+</Solution>

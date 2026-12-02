@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="KSEMatch is a student project helping the KSE community find company for events. Try our Google sign-in pilot." />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] · KSEMatch</title>
+    <link rel="icon" href="~/images/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="wordmark" asp-page="/Index" aria-label="KSEMatch home">KSEMatch</a>
+            <nav class="main-nav" aria-label="Main navigation">
+                <a href="/#how-it-works">How it works</a>
+                <a href="/#why-ksematch">Why KSEMatch</a>
+                <a asp-page="/Privacy">Privacy</a>
+            </nav>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a class="button button-small" asp-page="/Account">My account <span aria-hidden="true">↗</span></a>
+            }
+            else
+            {
+                <a class="button button-small" asp-page="/Login">Sign in <span class="desktop-label">with Google</span><span aria-hidden="true">↗</span></a>
+            }
+        </div>
+    </header>
+    <main id="main">@RenderBody()</main>
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div><a class="wordmark" asp-page="/Index">KSEMatch</a><p>Find an event. Find your people.</p></div>
+            <p class="footer-note">An independent student project.<br />Sign-in pilot · No event profiles yet.</p>
+            <div class="footer-links"><a asp-page="/Privacy">Privacy &amp; contact</a><a href="/#how-it-works">How it works</a></div>
+        </div>
+    </footer>
+</body>
+</html>

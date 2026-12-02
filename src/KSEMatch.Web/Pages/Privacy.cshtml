@@ -1,0 +1,16 @@
+@page "/privacy"
+@inject Microsoft.Extensions.Options.IOptions<SiteOptions> SiteSettings
+@{
+    ViewData["Title"] = "Privacy & contact";
+    var Site = SiteSettings.Value;
+}
+<section class="section privacy-page"><div class="container prose"><a class="back-link" asp-page="/Index">← Back to KSEMatch</a><p class="eyebrow">SIGN-IN PILOT</p><h1>Your account.<br />Clear boundaries.</h1><p class="lead">KSEMatch is an independent MGMT303 student project. This version only tests Google sign-in with KSE accounts.</p>
+<h2>What we receive</h2><p>Google provides your account identifier, email address, whether the email is verified, and the Google Workspace domain managing your account. We use these to check your eligibility and sign you in. We do not receive your password or request Gmail, Drive, or Calendar access.</p>
+<h2>Where that information goes</h2><p>There is no user database in this pilot. The app processes Google's response temporarily and places the necessary identity information in an encrypted, protected session cookie in your browser. Your email is shown only on your own account page. We do not create public profiles, track events, or retain Google access or refresh tokens.</p>
+<h2>Cookies and session lifetime</h2><p>We use essential cookies for your session, sign-in security, and protecting forms. Your app session lasts at most one hour, ends when you sign out, and may also end when the app restarts. Temporary sign-in cookies expire automatically. There are no analytics or advertising cookies.</p>
+<h2>Hosting and Google</h2><p>Google handles authentication. When deployed on Render, Render hosts the app. These providers may process IP addresses, request metadata, and operational logs under their own policies. The application is configured not to log your email, authentication tokens, cookies, or sign-in query strings. This does not control the providers' separate operational records.</p>
+<h2>Ending your session</h2><p>Use “Sign out” on your account page to clear your app session. You can also clear this site's cookies. Since no user account is stored in a database, there is no stored app profile to delete. You can remove KSEMatch's Google connection from your Google Account settings; an existing app session can remain valid until you sign out or it expires.</p>
+<h2>Who operates this pilot?</h2><p>The KSEMatch MGMT303 student project team operates this prototype. It is not an official KSE service.</p>
+@if (!string.IsNullOrWhiteSpace(Site.ContactEmail)) { <p>For questions about this pilot or your information, email <a href="mailto:@Site.ContactEmail">@Site.ContactEmail</a>.</p> } else { <p>Google sign-in is not open yet. The team will provide a project contact before enabling it.</p> }
+<p class="caption">This notice covers the current sign-in pilot. We will update it before adding stored profiles or event participation.</p>
+</div></section>

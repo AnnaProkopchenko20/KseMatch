@@ -48,6 +48,9 @@ public static class DependencyInjection
             var parsed = new NpgsqlConnectionStringBuilder(connection);
             if (parsed.SslMode != SslMode.VerifyFull)
                 throw new InvalidOperationException("The application database connection must use SSL Mode=VerifyFull.");
+            // Neon uses validated TLS/password login. Avoid probing unavailable Kerberos libraries in Linux images.
+            parsed.GssEncryptionMode = GssEncryptionMode.Disable;
+            database.ConnectionString = parsed.ConnectionString;
             var encoded = configuration["DataProtection:CertificatePemBase64"];
             var privateKey = configuration["DataProtection:PrivateKeyPemBase64"];
             if (string.IsNullOrWhiteSpace(encoded) || string.IsNullOrWhiteSpace(privateKey))
@@ -68,7 +71,7 @@ public static class DependencyInjection
                 throw new InvalidOperationException("The Data Protection certificate is invalid, expired, or lacks its private key.");
             }
             services.AddSingleton(certificate);
-            services.AddDbContextFactory<KseMatchDbContext>(options => options.UseNpgsql(connection));
+            services.AddDbContextFactory<KseMatchDbContext>(options => options.UseNpgsql(parsed.ConnectionString));
             services.AddScoped<IEventFlowStore, PostgresEventFlowStore>();
             protection.ProtectKeysWithCertificate(certificate);
             services.AddOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>()

@@ -29,6 +29,26 @@ public sealed class EventFlowHttpTests
     }
 
     [Fact]
+    public async Task EventListExposesWholeCardDestinationAndScannableScheduleAndVenue()
+    {
+        var store = Sample(); var item = store.Events.Values.Single();
+        using var factory = new LoginWebFactory { EventStore = store };
+        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser);
+        var html = await browser.GetStringAsync("/events");
+        var card = System.Text.RegularExpressions.Regex.Match(html, "<a class=\"event-card\"[\\s\\S]*?</a>").Value;
+        Assert.NotEmpty(card);
+        Assert.Contains("href=\"/events/" + item.Id + "\"", card);
+        Assert.Contains("<dt>When</dt>", card); Assert.Contains("<dt>Where</dt>", card);
+        Assert.Contains(item.Location, card); Assert.Contains("(Kyiv)", card);
+        Assert.True(card.IndexOf("<dt>When</dt>", StringComparison.Ordinal) < card.IndexOf(item.Description, StringComparison.Ordinal));
+        Assert.Contains("View event", card); Assert.DoesNotContain("<button", card);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(card, "<a\\s").Cast<System.Text.RegularExpressions.Match>());
+        var details = await browser.GetStringAsync("/events/" + item.Id);
+        Assert.Contains("About this event", details);
+        Assert.Contains("class=\"event-facts\"", details);
+    }
+
+    [Fact]
     public async Task TwoPeopleCanPublishJoinAndContactWithoutLeakingEmail()
     {
         var store = Sample(); var item = store.Events.Values.Single();
@@ -71,6 +91,70 @@ public sealed class EventFlowHttpTests
         await Post(browser, "/profile", "", new() { ["DisplayName"] = "Mine", ["SlackMemberId"] = "U012ABCDEF", ["Publish"] = "false" });
         Assert.False(store.Interests[(owner.Id, item.Id)].IsActive);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/people/" + owner.Id)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task IncompleteEventsCanBeDiscoveredJoinedAndContacted(bool missingStart, bool missingEnd)
+    {
+        var store = Sample(); var item = store.Events.Values.Single();
+        if (missingStart) item.StartsAt = null;
+        if (missingEnd) item.EndsAt = null;
+        item.Description = ""; item.Location = "";
+        using var factory = new LoginWebFactory { EventStore = store };
+        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser);
+        var user = store.Users.Values.Single();
+        var path = "/events/" + item.Id;
+        Assert.Contains(item.Title, await browser.GetStringAsync("/events"));
+        var html = await browser.GetStringAsync(path);
+        Assert.Contains("to be confirmed", html);
+        Assert.Contains("Location to be confirmed", html);
+        Assert.Contains("More details will be added soon.", html);
+        Assert.Contains("I'm interested", html);
+        Assert.False(user.IsPublished);
+
+        var denied = await Post(browser, path, "?handler=Interest", new() { ["interested"] = "true" });
+        Assert.Contains("Save and publish", await denied.Content.ReadAsStringAsync());
+        Assert.Empty(store.Interests);
+        await Post(browser, "/profile", "", new() { ["DisplayName"] = "Student", ["SlackMemberId"] = "U012ABCDEF", ["Publish"] = "true" });
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(browser, path, "?handler=Interest", new() { ["interested"] = "true" })).StatusCode);
+        Assert.True(store.Interests[(user.Id, item.Id)].IsActive);
+
+        var peer = new UserAccount { Id = Guid.NewGuid(), DisplayName = "Peer", SlackMemberId = "W012ABCDEF", IsPublished = true };
+        store.Users.Add(peer.Id, peer);
+        store.Interests[(peer.Id, item.Id)] = new() { UserId = peer.Id, EventId = item.Id, IsActive = true };
+        var profile = await browser.GetStringAsync($"/people/{peer.Id}?eventId={item.Id}");
+        Assert.Contains("Open Slack profile", profile);
+        var contact = await Post(browser, path, "?handler=Contact", new() { ["personId"] = peer.Id.ToString() });
+        Assert.Equal("https://example-kse.slack.com/team/W012ABCDEF", contact.Headers.Location!.AbsoluteUri);
+        if (missingEnd)
+        {
+            var checkIn = await browser.GetStringAsync(path + "/check-in");
+            Assert.Contains("end time is still to be confirmed", checkIn);
+            Assert.DoesNotContain("name=\"AttendedTogether\"", checkIn);
+        }
+    }
+
+    [Fact]
+    public async Task UndatedEventsRemainDiscoverableAndKnownPastStartsAreArchivedWithoutAnEndTime()
+    {
+        var store = Sample(); var future = store.Events.Values.Single();
+        var undated = new CommunityEvent { Id = Guid.NewGuid(), Title = "Date pending", IsPublished = true };
+        var past = new CommunityEvent { Id = Guid.NewGuid(), Title = "Started with no end", IsPublished = true, StartsAt = DateTimeOffset.UtcNow.AddDays(-1) };
+        var draft = new CommunityEvent { Id = Guid.NewGuid(), Title = "Unpublished draft", IsPublished = false };
+        foreach (var item in new[] { undated, past, draft }) store.Events.Add(item.Id, item);
+        using var factory = new LoginWebFactory { EventStore = store };
+        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser);
+        var upcoming = await browser.GetStringAsync("/events");
+        Assert.Contains(future.Title, upcoming); Assert.Contains(undated.Title, upcoming);
+        Assert.DoesNotContain(past.Title, upcoming); Assert.DoesNotContain(draft.Title, upcoming);
+        var history = await browser.GetStringAsync("/events?past=true");
+        Assert.Contains(past.Title, history); Assert.DoesNotContain(undated.Title, history);
+        var details = await browser.GetStringAsync("/events/" + past.Id);
+        Assert.DoesNotContain("I'm interested", details);
+        Assert.DoesNotContain("You can express interest", details);
     }
 
     [Fact]

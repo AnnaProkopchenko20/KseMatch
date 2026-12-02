@@ -11,7 +11,7 @@ public sealed class DetailsModel : EventPageModel
     public bool Interested { get; private set; }
     public bool CanCheckIn { get; private set; }
     public Guid CurrentUserId => ActorId;
-    public bool CanJoin => !Event.IsCancelled && Event.StartsAt > Clock.GetUtcNow();
+    public bool CanJoin => !Event.IsCancelled && !(Event.StartsAt <= Clock.GetUtcNow()) && !(Event.EndsAt <= Clock.GetUtcNow());
     public string? Error { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken ct)

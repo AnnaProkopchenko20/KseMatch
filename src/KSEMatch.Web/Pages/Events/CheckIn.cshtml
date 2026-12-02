@@ -8,6 +8,6 @@
 <label asp-for="FirstContactDate">If yes, when did the first contact happen? (Kyiv date)</label><input asp-for="FirstContactDate" type="date" />
 <label asp-for="Agreed">Did you agree to attend together?</label><select asp-for="Agreed"><option value="">Not answered yet</option><option value="true">Yes</option><option value="false">No</option></select>
 @if (Model.Ended) { <label asp-for="AttendedTogether">Did you actually attend together?</label><select asp-for="AttendedTogether"><option value="">Not answered</option><option value="true">Yes</option><option value="false">No</option></select> }
-else { <p class="notice">Attendance can be reported after the event ends.</p> }
+else { <p class="notice">@(Model.Event.EndsAt is null ? "The end time is still to be confirmed. You can report contact and agreement now; attendance reporting opens when the event is confirmed to have ended." : "Attendance can be reported after the event ends.")</p> }
 <label asp-for="Helped">Did KSEMatch help arrange the meetup?</label><select asp-for="Helped"><option value="">Not answered yet</option><option value="true">Yes</option><option value="false">No</option></select>
 <button class="button">Save check-in</button></form></div></div></section>

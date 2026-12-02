@@ -37,8 +37,10 @@ public sealed class MemoryEventFlowStore : IEventFlowStore
         Usage.RemoveAll(x => x.UserId == id); return Task.CompletedTask;
     }
     public Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<EventSummary>>(Events.Values.Where(x => x.IsPublished && (past ? x.EndsAt <= now : x.EndsAt > now))
-            .OrderBy(x => x.StartsAt).Select(x => new EventSummary(x, Interests.Values.Count(i => i.EventId == x.Id && i.IsActive && Users[i.UserId].IsPublished && !Users[i.UserId].IsDisabled),
+        Task.FromResult<IReadOnlyList<EventSummary>>(Events.Values.Where(x => x.IsPublished && (past
+                ? (x.EndsAt ?? x.StartsAt) <= now
+                : (x.EndsAt ?? x.StartsAt) == null || (x.EndsAt ?? x.StartsAt) > now))
+            .OrderBy(x => x.StartsAt == null).ThenBy(x => x.StartsAt).ThenBy(x => x.Title).Select(x => new EventSummary(x, Interests.Values.Count(i => i.EventId == x.Id && i.IsActive && Users[i.UserId].IsPublished && !Users[i.UserId].IsDisabled),
                 Interests.GetValueOrDefault((userId, x.Id))?.IsActive == true)).ToArray());
     public Task<CommunityEvent?> GetEventAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Events.GetValueOrDefault(id));
     public Task<IReadOnlyList<PublicProfile>> InterestedPeopleAsync(Guid id, CancellationToken ct = default) =>

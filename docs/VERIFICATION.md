@@ -3,19 +3,19 @@
 ## Completed locally
 
 - Release compilation/publish succeeded with zero compiler warnings/errors.
-- The automated suite has 55 Application business cases and 41 passing Web/authentication/key-safety cases; the separate real PostgreSQL case is explicitly skipped without its development connection.
+- The automated suite has 59 Application business cases and 46 passing Web/authentication/key-safety cases; the separate real PostgreSQL case is explicitly skipped without its development connection.
 - Application tests use plain models and a test-only memory store, no ASP.NET/EF dependencies. They cover KSE eligibility plus profile/Slack validation, privacy hiding, event eligibility, duplicate interest, withdrawal, contact attempts and check-in validity/unknown outcomes.
 - HTTP tests exercise real ASP.NET Core OIDC/cookie/antiforgery handlers with a simulated signed provider confined to tests: invalid signatures/issuer/audience/nonce/expiry, state/CSRF, KSE-only access, sessions, two-person basic event flow, escaped names, rejected cross-user edits, hiding, check-ins, revocation and deletion.
 - Key tests use the actual database XML repository with an EF InMemory test database and real certificate encryption. A remembered cookie AND a form opened before host disposal work on a new host sharing the same ring/certificate. Seven-day expiry is simulated. A wrong certificate fails key validation without inserting replacement keys; plaintext persisted keys are refused. Insecure DB connection/missing or invalid certificate configuration is rejected.
 - A simulated DB outage returns a non-success response; /healthz bypasses database/session checks even with an authenticated cookie.
 - Generated initial EF migration, model snapshot and idempotent SQL are included. A dedicated migration identity and restricted runtime grant script are provided. The .NET tooling used to generate SQL was cached dotnet-ef 10.0.8 with EF runtime/design 10.0.9, which emits an older-tool warning; migration generation completed. Normal development may update the tool deliberately.
 - 35 authenticated page/viewport checks passed for event list, past events, event details, profile editing, community profile, check-in and account at 320, 375, 390, 768 and 1440 px. Another 20 checks passed for public landing/login/privacy/error pages. No horizontal overflow, broken images, external assets or browser script errors.
-- Desktop and phone screenshots were visually inspected. Layout follows the supplied blue/white event-card and rounded-profile references. Event source posters are low-resolution; readable fields are repeated in HTML.
+- The earlier desktop and phone screenshots were visually inspected before the optional-detail and natural-size poster updates. Layout follows the supplied blue/white event-card and rounded-profile references. Event source posters are low-resolution; readable fields are repeated in HTML. The later optional-detail and readability changes also passed 42 authenticated route/viewport checks at 320, 375, 390, 768, 1024 and 1440 pixels, with new desktop/phone screenshots in docs/design. Blank-area card clicks and keyboard Enter were verified, schedule/venue text was unclipped, and poster previews stayed within their intrinsic size.
 - Browser checks used headless Edge, a temporary TLS proxy and a test-only HTTP bridge to the application's test host with fabricated data. These helpers are outside the deployable source and do not add sign-in bypasses to the app. The first preview helper failed because it could not locate the test content root; that local helper issue was corrected before the browser checks passed.
 - Certificate-generation helper was exercised with disposable encrypted PEM files, checked by loading their base64 exports with the password and confirming the private key, then test key files were removed. Initial PFX import failed in this Windows sandbox; the shipped setup uses the standard .NET encrypted-PEM API instead. Config parsing and a reloaded encrypted-PEM certificate are covered in automated tests.
 - The actual running local HTTPS /healthz returned HTTP 200 and healthy during setup. Startup lifetime logging is now explicitly enabled; the previous Warning default hid the successful listening message. This liveness response alone does not verify database operations.
 - The user reported applying schema/grants and completing actual Google sign-in locally after configuration. Profile writes, two-person event interactions, real PostgreSQL integration, and the production rollout still need their explicit checks.
-- Ten source event records and six supplied images were imported from the team's Forms export. Only the seminar has a complete schedule and is already past. Other records remain unpublished drafts; no future dates, attendee counts, or personal responses were fabricated.
+- Ten source event records and six supplied images were imported from the team's Forms export. Only the seminar has a complete schedule and is already past. The updated population script explicitly publishes the other nine with unknown times left NULL; no future dates, attendee counts, or personal responses were fabricated.
 
 ## Still requires the user's environment
 
@@ -27,4 +27,17 @@
 - **NuGet vulnerability audit:** normal repository restore/auditing remains enabled. This environment's package verification used cached dependencies with NuGetAudit=false because external NuGet network access was restricted. Run a normal online restore/audit before wider release.
 - **Retention/backups:** there is no automatic trial-end purge or backup scheduler. The operator must record the end date, perform the documented purge and encrypted-backup expiry, and test a restoration. Reapply post-backup deletion requests when restoring.
 
+The AllowIncompleteEventDetails migration and its idempotent incremental/full SQL were generated from EF; the pending-model check reports no changes. The original migration is unchanged. The real-PostgreSQL case now includes published null schedules, query grouping, and interest writes but remains skipped here. All 105 runnable tests passed.
+
+The Forms PDF itself contains a 260x146 seminar poster and five 260x145 images. The database stores only ImagePath, not image bytes. CSS now avoids enlarging these thumbnails; obtaining sharper originals remains a content task. Six new design screenshots were captured and inspected; the compact/agenda options are temporary local preview styles only.
+
 Use BASIC_EVENT_FLOW_TESTING.md for the concrete manual release checklist and NEON_SETUP.md for configuration. Keep the feature off main until the database, live Google and Slack checks succeed.
+
+## Event discovery follow-up
+
+- Authenticated community pages now use the supplied KSE Hub light palette with larger readable metadata and pale rounded panels. Date/time and full venue precede the clamped summary. The complete card is one native link, and event details separate schedule, venue and description.
+- The requested seminar editorial sentence was removed from new source data. scripts/database/06-event-copy-cleanup.sql targets that exact sentence and ID in existing data, preserving manual proofreading. It has not been run against Neon by the assistant.
+- The Npgsql 10 startup message about libgssapi_krb5.so.2 matches its documented optional Kerberos probe. Runtime connection construction now disables GSSAPI and still requires VerifyFull TLS; the real EF connection's settings are asserted in the configuration test. No Docker packages or credential changes were introduced. A new Render startup still needs to confirm that the message is gone.
+- The final Release test/publish run completed with no compiler warnings or errors. The PostgreSQL-only integration case remains skipped, not passed.
+
+The final UI pass also checked nine signed-out landing/login/privacy route/viewport combinations. In total 51 route/viewport checks passed for the event discovery follow-up.

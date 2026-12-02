@@ -4,11 +4,13 @@ A small MGMT303 student project: verified KSE Google sign-in, optional community
 
 ## Start here
 
+- [Current follow-up release](docs/EVENT_DISCOVERY_RELEASE.md): SQL steps and five clean commits for optional schedules, readable event discovery and Linux startup.
+- [Design options](docs/DESIGN_OPTIONS.md): implemented light Hub-style cards plus compact/agenda alternatives.
 - [Google OAuth setup](docs/GOOGLE_SETUP.md): existing client/settings and callback stay unchanged.
 - [Neon, restricted roles and session certificates](docs/NEON_SETUP.md): apply database setup before enabling stored profiles.
 - [Acceptance checks](docs/BASIC_EVENT_FLOW_TESTING.md): automated/manual tests and release gates.
 - [Verification status](docs/VERIFICATION.md): what has actually been checked and what remains unverified.
-- [Supplied event sources](docs/EVENT_SOURCES.md): confirmed seminar and unpublished drafts, without invented schedules.
+- [Supplied event sources](docs/EVENT_SOURCES.md): source announcements with incomplete details allowed, without invented schedules.
 
 ## Structure
 
@@ -74,7 +76,7 @@ All verified users in the configured KSE email and Workspace domains are eligibl
 
 ## Database migrations and events
 
-Use the reviewed SQL files in scripts/database in numeric order; see NEON_SETUP.md. The runtime role cannot edit Events or alter schema. Only the supplied seminar has a complete dated schedule; the other source events are drafts awaiting confirmation. Do not publish invented future dates or fake attendees.
+For a new database, apply 01-schema.sql and 02-runtime-role.sql, then optionally 03-events-from-forms.sql; see NEON_SETUP.md. For an existing initial database, apply 05-optional-event-details.sql before the updated population script. The runtime role cannot edit Events or alter schema. Published events may have unknown times, venue, description, link or image. Unknown details are displayed honestly; people can express interest and use Slack before the schedule is complete. Do not invent dates or attendees.
 
 To regenerate migration SQL after an intentional model change:
 

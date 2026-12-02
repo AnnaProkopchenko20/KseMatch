@@ -12,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 
 namespace KSEMatch.Web.IntegrationTests;
 
@@ -54,6 +55,10 @@ public sealed class KeyRingSafetyTests
         using var provider = services.BuildServiceProvider();
         var loaded = provider.GetRequiredService<X509Certificate2>();
         Assert.True(loaded.HasPrivateKey); Assert.Equal(certificate.Thumbprint, loaded.Thumbprint);
+        using var db = provider.GetRequiredService<IDbContextFactory<KseMatchDbContext>>().CreateDbContext();
+        var databaseConnection = new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString());
+        Assert.Equal(SslMode.VerifyFull, databaseConnection.SslMode);
+        Assert.Equal(GssEncryptionMode.Disable, databaseConnection.GssEncryptionMode);
     }
 
     [Fact]

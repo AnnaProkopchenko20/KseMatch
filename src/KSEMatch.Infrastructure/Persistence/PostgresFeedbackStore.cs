@@ -6,13 +6,14 @@ namespace KSEMatch.Infrastructure.Persistence;
 public sealed partial class PostgresEventFlowStore
 {
     public async Task<bool> IsFeedbackParticipantAsync(Guid userId, Guid eventId, CancellationToken ct = default) =>
+        await db.Events.AnyAsync(e => e.Id == eventId && e.CreatorId == userId, ct) ||
         await db.Interests.AnyAsync(x => x.UserId == userId && x.EventId == eventId, ct) ||
         await db.UsageEvents.AnyAsync(x => x.UserId == userId && x.EventId == eventId && x.Action == "contact_attempt", ct);
 
     public async Task<IReadOnlyList<CommunityEvent>> PendingFeedbackAsync(Guid userId, DateTimeOffset now, CancellationToken ct = default) =>
         await db.Events.AsNoTracking().Where(e => e.IsPublished && !e.IsCancelled &&
                 (e.EndsAt <= now || e.OutcomeConfirmedEndedAt <= now) &&
-                (db.Interests.Any(i => i.UserId == userId && i.EventId == e.Id) ||
+                (e.CreatorId == userId || db.Interests.Any(i => i.UserId == userId && i.EventId == e.Id) ||
                  db.UsageEvents.Any(u => u.UserId == userId && u.EventId == e.Id && u.Action == "contact_attempt")) &&
                 !db.CheckIns.Any(c => c.UserId == userId && c.EventId == e.Id && c.FeedbackSubmittedAt != null) &&
                 !db.FeedbackPromptStates.Any(p => p.UserId == userId && p.EventId == e.Id &&
@@ -31,7 +32,7 @@ public sealed partial class PostgresEventFlowStore
             FROM ksematch."Users" u, ksematch."Events" e
             WHERE u."Id" = {value.UserId} AND NOT u."IsDisabled" AND e."Id" = {value.EventId} AND e."IsPublished" AND NOT e."IsCancelled"
               AND (e."EndsAt" <= {value.UpdatedAt} OR e."OutcomeConfirmedEndedAt" <= {value.UpdatedAt})
-              AND (EXISTS (SELECT 1 FROM ksematch."Interests" i WHERE i."UserId" = u."Id" AND i."EventId" = e."Id")
+              AND (e."CreatorId" = u."Id" OR EXISTS (SELECT 1 FROM ksematch."Interests" i WHERE i."UserId" = u."Id" AND i."EventId" = e."Id")
                    OR EXISTS (SELECT 1 FROM ksematch."UsageEvents" a WHERE a."UserId" = u."Id" AND a."EventId" = e."Id" AND a."Action" = 'contact_attempt'))
               AND ({expectedRevision} = 0 OR EXISTS (SELECT 1 FROM ksematch."CheckIns" c WHERE c."UserId" = u."Id" AND c."EventId" = e."Id"))
             ON CONFLICT ("UserId", "EventId") DO UPDATE SET

@@ -17,7 +17,7 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IHostEnviron
         // this policy to the redirect following our login form POST, too.
         var slackOrigin = eventSettings.Value.SlackConfigured
             ? " " + new Uri(eventSettings.Value.SlackWorkspaceUrl).GetLeftPart(UriPartial.Authority) + " https://app.slack.com https://slack.com" : "";
-        headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'none'; connect-src 'none'; form-action 'self' https://accounts.google.com" + slackOrigin + "; base-uri 'none'; frame-ancestors 'none'; object-src 'none'";
+        headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self' https://accounts.google.com" + slackOrigin + "; base-uri 'none'; frame-ancestors 'none'; object-src 'none'";
         headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
         if (!environment.IsDevelopment()) headers.StrictTransportSecurity = "max-age=31536000";
         return next(context);

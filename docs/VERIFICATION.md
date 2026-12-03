@@ -1,5 +1,13 @@
 # Verification status: basic event flow
 
+## Community posting, 3 December 2026
+
+- Release tests pass: 98 Application and 81 Web/infrastructure cases (179 total), plus one explicitly skipped real-PostgreSQL test without a development connection. New coverage includes ownership/curated protection, unlimited interest, stale revisions, poster upload/keep/replace/remove, authenticated image access, invalid files, size/dimension limits, EXIF orientation/metadata removal, creator feedback and tour preference/CSRF.
+- Release compilation and publish pass with no warnings/errors. SkiaSharp replaces the initially evaluated ImageSharp package and requires no registration or licence key. Linux native assets and the MIT notice are included in publish output; execution of the Docker/Linux image remains unverified because the daemon is unavailable.
+- Migration AddCommunityPosting, snapshot, full schema SQL, incremental 11-community-posting.sql and runtime grants are prepared. EF reports no pending model changes. The SQL has not been applied to a live database here. The separate schedule-backfill script is preserved independently.
+- Headless Edge checks pass for 44 route/viewport combinations at 320, 390, 768 and 1440 pixels, plus tour Next/Back/Finish/Escape, persisted dismissal/reopen, date-field toggling, image preview, publishing and authenticated full-poster retrieval at every width. No overflow, broken visible images or script errors remained. The new mobile/desktop editor screenshots were visually inspected. These checks used fabricated local data and a test-only bridge outside deployable source.
+- The preceding baseline notes remain historical; use COMMUNITY_POSTING.md for the current feature scope and release checklist.
+
 ## Completed locally
 
 - Release compilation/publish succeeded with zero compiler warnings/errors.
@@ -33,7 +41,7 @@
 
 The AllowIncompleteEventDetails migration and its idempotent incremental/full SQL were generated from EF; the pending-model check reports no changes. The original migration is unchanged. The real-PostgreSQL case now includes published null schedules, query grouping, and interest writes but remains skipped here. All 105 runnable tests passed.
 
-The Forms PDF itself contains a 260x146 seminar poster and five 260x145 images. The database stores only ImagePath, not image bytes. CSS now avoids enlarging these thumbnails; obtaining sharper originals remains a content task. Six new design screenshots were captured and inspected; the compact/agenda options are temporary local preview styles only.
+The Forms PDF itself contains a 260x146 seminar poster and five 260x145 images. Curated source images remain static files referenced by ImagePath; uploaded user posters are now stored as optimized bytes in PostgreSQL. CSS avoids enlarging the old thumbnails; obtaining sharper originals remains a content task. Six earlier design screenshots were captured and inspected; the compact/agenda options are temporary local preview styles only.
 
 Use BASIC_EVENT_FLOW_TESTING.md for the concrete manual release checklist and NEON_SETUP.md for configuration. Keep the feature off main until the database, live Google and Slack checks succeed.
 

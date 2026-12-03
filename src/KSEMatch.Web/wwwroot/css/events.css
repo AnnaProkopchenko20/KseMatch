@@ -4,6 +4,7 @@
 .community-shell .header-inner { min-height:76px; }
 .community-shell .wordmark { color:#10135e; letter-spacing:-.035em; }
 .community-shell .main-nav { color:#39465b; }
+.main-nav { flex-wrap:wrap; }
 .community-shell .button { border-radius:10px; }
 .community-shell .site-footer { background:#fcfdff; border-top:1px solid #e7eaf3; }
 .community-shell .site-footer .footer-inner { padding-block:4px; }
@@ -134,3 +135,22 @@ summary { cursor:pointer; color:#2947b7; font-weight:600; }
 .feedback-form .attendance-option { display:flex; align-items:flex-start; gap:12px; padding:12px 0; cursor:pointer; font-size:17px; line-height:1.5; }
 .feedback-form .attendance-option input { flex:0 0 22px; width:22px; height:22px; min-height:22px; margin:2px 0 0; }
 @media (max-width:640px) { .feedback-reminders { padding:18px; } .feedback-prompt-actions .button { font-size:14px; } }
+.post-form textarea { width:100%; min-width:0; padding:12px; border:1px solid #9aa9bf; border-radius:10px; font:inherit; resize:vertical; }
+.post-times { display:grid; gap:10px; min-width:0; margin:10px 0; padding:18px; border:1px solid #b9c8df; border-radius:12px; }
+.post-times legend { font-weight:650; }
+.post-times:disabled { opacity:.65; }
+.post-preview { width:100%; max-height:560px; object-fit:contain; border-radius:12px; background:#eef2f8; }
+.post-creator { padding-bottom:24px; margin-bottom:24px; border-bottom:1px solid var(--line); }
+.post-creator h2 { margin-top:8px; }
+.tour-welcome { display:flex; align-items:center; flex-wrap:wrap; gap:16px; padding:22px; margin-bottom:26px; border:1px solid #beccec; border-radius:16px; background:#edf3ff; }
+.tour-welcome > div { flex:1; min-width:180px; }
+.tour-welcome p { margin:8px 0 0; }
+.app-tour { position:fixed; inset:auto 20px 24px auto; margin:0; width:min(500px,calc(100vw - 40px)); max-height:calc(100dvh - 48px); padding:26px; border:2px solid #284dab; border-radius:20px; color:#142950; background:#fff; box-shadow:0 16px 60px #0f234333; }
+.app-tour::backdrop { background:#172b4d38; }
+.app-tour h2 { font-size:26px; margin:12px 0; }
+.app-tour p { line-height:1.6; font-size:17px; }
+.app-tour .eyebrow { font-size:13px; }
+.tour-target { outline:4px solid #175cd3; outline-offset:6px; }
+textarea:focus-visible { outline:3px solid #175cd3; outline-offset:3px; }
+[hidden] { display:none!important; }
+@media(max-width:700px) { .app-tour { inset:auto 16px 16px; width:calc(100vw - 32px); padding:20px; } .flow-heading .button-row { flex-wrap:wrap; } }

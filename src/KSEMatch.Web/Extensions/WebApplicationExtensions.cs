@@ -7,7 +7,7 @@ public static class WebApplicationExtensions
 {
     public static void ConfigureHosting(this WebApplicationBuilder builder)
     {
-        builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = RequestProtectionOptions.MaximumBodyBytes);
+        builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = RequestProtectionOptions.MaximumUploadBodyBytes);
         var port = builder.Configuration["PORT"];
         if (string.IsNullOrEmpty(port)) return;
         if (!int.TryParse(port, out var number) || number is < 1 or > 65535)

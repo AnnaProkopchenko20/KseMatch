@@ -13,6 +13,7 @@ public sealed class KseMatchDbContext(DbContextOptions<KseMatchDbContext> option
     public DbSet<StoredProtectionKey> ProtectionKeys => Set<StoredProtectionKey>();
     public DbSet<AnalyticsDeletionRequest> AnalyticsDeletionRequests => Set<AnalyticsDeletionRequest>();
     public DbSet<FeedbackPromptState> FeedbackPromptStates => Set<FeedbackPromptState>();
+    public DbSet<EventPoster> EventPosters => Set<EventPoster>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -35,6 +36,7 @@ public sealed class KseMatchDbContext(DbContextOptions<KseMatchDbContext> option
             b.Property(x => x.SourceUrl).HasMaxLength(2000);
             b.Property(x => x.ImagePath).HasMaxLength(300);
             b.HasIndex(x => new { x.IsPublished, x.StartsAt });
+            b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.CreatorId).OnDelete(DeleteBehavior.Cascade);
             b.ToTable(t => t.HasCheckConstraint("event_time_order", "\"EndsAt\" >= \"StartsAt\""));
         });
         model.Entity<EventInterest>(b =>
@@ -43,6 +45,13 @@ public sealed class KseMatchDbContext(DbContextOptions<KseMatchDbContext> option
             b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             b.HasOne<CommunityEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
             b.HasIndex(x => new { x.EventId, x.IsActive });
+        });
+        model.Entity<EventPoster>(b =>
+        {
+            b.ToTable("EventPosters"); b.HasKey(x => x.EventId);
+            b.HasOne<CommunityEvent>().WithOne().HasForeignKey<EventPoster>(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
+            b.Property(x => x.ContentType).HasMaxLength(30);
+            b.ToTable(t => t.HasCheckConstraint("poster_storage_limit", "octet_length(\"Content\") <= 2097152 AND \"ContentType\" = 'image/webp'"));
         });
         model.Entity<EventCheckIn>(b =>
         {

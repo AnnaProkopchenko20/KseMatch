@@ -17,9 +17,24 @@ END $$;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA ksematch TO ksematch_app;
 GRANT SELECT ON ksematch."Events" TO ksematch_app;
+-- Curated rows (CreatorId IS NULL) stay owner-managed. Actor ownership is
+-- additionally enforced in application SQL; RLS is not an actor identity system.
+BEGIN;
+ALTER TABLE ksematch."Events" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS event_read ON ksematch."Events";
+CREATE POLICY event_read ON ksematch."Events" FOR SELECT TO ksematch_app USING (true);
+DROP POLICY IF EXISTS event_create ON ksematch."Events";
+CREATE POLICY event_create ON ksematch."Events" FOR INSERT TO ksematch_app WITH CHECK ("CreatorId" IS NOT NULL);
+DROP POLICY IF EXISTS event_edit ON ksematch."Events";
+CREATE POLICY event_edit ON ksematch."Events" FOR UPDATE TO ksematch_app USING ("CreatorId" IS NOT NULL) WITH CHECK ("CreatorId" IS NOT NULL);
+REVOKE INSERT, UPDATE, DELETE ON ksematch."Events" FROM ksematch_app;
+GRANT INSERT ("Id", "CreatorId", "Title", "Description", "Location", "SourceUrl", "ImagePath", "StartsAt", "EndsAt", "IsPublished", "IsCancelled", "CreatedAt", "UpdatedAt", "Revision") ON ksematch."Events" TO ksematch_app;
+GRANT UPDATE ("Title", "Description", "Location", "SourceUrl", "ImagePath", "StartsAt", "EndsAt", "IsCancelled", "OutcomeConfirmedEndedAt", "UpdatedAt", "Revision") ON ksematch."Events" TO ksematch_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ksematch."EventPosters" TO ksematch_app;
+COMMIT;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ksematch."Users", ksematch."Interests", ksematch."CheckIns", ksematch."UsageEvents" TO ksematch_app;
 GRANT SELECT, INSERT ON ksematch."DataProtectionKeys" TO ksematch_app;
 GRANT SELECT, INSERT ON ksematch."AnalyticsDeletionRequests" TO ksematch_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ksematch."FeedbackPromptStates" TO ksematch_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ksematch TO ksematch_app;
--- No schema CREATE, event editing, migration-history editing, or key deletion grants.
+-- No schema CREATE, curated-event editing, event DELETE, migration-history editing, or key deletion grants.

@@ -2,23 +2,33 @@
 @model KSEMatch.Web.Pages.Events.DetailsModel
 @{ ViewData["Title"] = Model.Event.Title; }
 <section class="flow-section"><div class="container">
+    @if (TempData["Notice"] is string notice) { <p class="notice" role="status">@notice</p> }
     <a class="back-link" asp-page="/Events/Index">Back to events</a>
     <div class="event-detail-grid"><article class="flow-card">
         <header class="event-detail-heading">
             <div><p class="eyebrow">@(Model.Event.IsCancelled ? "CANCELLED EVENT" : "COMMUNITY EVENT")</p><h1>@Model.Event.Title</h1></div>
             @if (!string.IsNullOrWhiteSpace(Model.Event.ImagePath)) { <img class="detail-cover" src="@Model.Event.ImagePath" alt="Event announcement" /> }
         </header>
-        <dl class="event-facts"><div><dt>When</dt><dd>@EventDisplay.Schedule(Model.Event.StartsAt, Model.Event.EndsAt)</dd></div><div><dt>Where</dt><dd>@EventDisplay.Location(Model.Event.Location)</dd></div></dl>
+        <dl class="event-facts"><div><dt>When</dt><dd>@(Model.Event.CreatorId is not null && Model.Event.StartsAt is null ? "Decide together" : EventDisplay.Schedule(Model.Event.StartsAt, Model.Event.EndsAt))</dd></div><div><dt>Where</dt><dd>@EventDisplay.Location(Model.Event.Location)</dd></div></dl>
         <section class="event-description-section" aria-labelledby="about-event"><h2 id="about-event">About this event</h2><p class="event-description">@(string.IsNullOrWhiteSpace(Model.Event.Description) ? "More details will be added soon." : Model.Event.Description)</p></section>
-        @if (Model.Event.StartsAt is null || Model.Event.EndsAt is null)
+        @if (!string.IsNullOrWhiteSpace(Model.Event.ImagePath)) { <a class="text-link" href="@Model.Event.ImagePath">Open full announcement image</a> }
+        @if (Model.Event.CreatorId is null && (Model.Event.StartsAt is null || Model.Event.EndsAt is null))
         { <p class="notice">@(Model.CanJoin ? "The full schedule is still to be confirmed. You can express interest and arrange plans on Slack; check the announcement before attending." : "Some schedule details are still to be confirmed. Check the announcement for the latest information.")</p> }
         @if (Uri.TryCreate(Model.Event.SourceUrl, UriKind.Absolute, out var source) && source.Scheme == "https") { <a class="text-link" href="@source.AbsoluteUri" rel="noreferrer">Official event information / registration ↗</a> }
         <p class="caption">Marking interest on KSEMatch does not register you with the event organiser.</p>
     </article><aside class="flow-card">
-        <h2>Find your company</h2><p>Marking interest makes your published profile visible in this event's companion list.</p>
+        @if (Model.Creator is { } creator)
+        {
+            <section class="post-creator"><p class="eyebrow">POSTED BY</p><h2><a asp-page="/People/Details" asp-route-id="@creator.Id" asp-route-eventId="@Model.Event.Id">@creator.DisplayName</a></h2>
+                @if (Model.IsCreator) { <p>This is your plan.</p><a class="text-link" asp-page="/Events/Mine">Manage your post</a> }
+                else if (Model.CanContact) { <form method="post" asp-page-handler="Contact"><input type="hidden" name="personId" value="@creator.Id" /><button class="button">Contact the creator on Slack</button></form> }
+            </section>
+        }
+        <h2>Find your company</h2><p>Marking interest makes your published profile visible in this event's companion list. Arrange attendance together; interest does not reserve a ticket or place.</p>
         @if (Model.Error is not null) { <p class="notice validation-message" role="alert">@Model.Error <a asp-page="/Profile">Edit profile</a></p> }
         <div class="button-row">
-        @if (Model.Interested) { <form method="post" asp-page-handler="Interest"><input type="hidden" name="interested" value="false" /><button class="button button-secondary">Withdraw interest</button></form> }
+        @if (Model.IsCreator) { <p class="notice">You're the organiser. People can contact you and express interest below.</p> }
+        else if (Model.Interested) { <form method="post" asp-page-handler="Interest"><input type="hidden" name="interested" value="false" /><button class="button button-secondary">Withdraw interest</button></form> }
         else if (Model.CanJoin) { <form method="post" asp-page-handler="Interest"><input type="hidden" name="interested" value="true" /><button class="button">I'm interested</button></form> }
         else { <p class="notice">This event is cancelled or has already started. New interests are closed.</p> }
         </div>

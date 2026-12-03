@@ -26,6 +26,8 @@ Review and run these files in order in the SQL Editor of **each intended project
 
 Do not manually create application tables separately. Future schema changes must also be migrations. The running web app never performs migrations and should not receive owner credentials.
 
+For an existing deployment updated through final feedback (migration 08), run `scripts/database/11-community-posting.sql` before deploying self-posting. It adds creator ownership, poster storage and tour preferences, and includes runtime grants/policies protecting curated rows. No extra service or environment variable is needed. See `docs/COMMUNITY_POSTING.md`.
+
 For a newly created runtime role, the grants script assigns an unreported random bootstrap password. Under **Postgres database > Roles**, find the existing SQL-created `ksematch_app` and reset its password, saving the generated value privately. Do **not** use Add role: dashboard-created roles have broad Neon privileges. Rerunning the grants script preserves existing passwords.
 
 **If an earlier version of the script created the role without a password**, Neon may report `cannot update password for role without password`. In that project's SQL Editor, select the owner role (`neondb_owner`) and run this once, then retry **Roles > ksematch_app > Reset password**:
@@ -120,7 +122,7 @@ SET "StartsAt" = TIMESTAMPTZ '2026-12-06 18:00:00+02',
 WHERE "Id" = 'REPLACE-WITH-EVENT-UUID';
 ```
 
-The timestamps above illustrate syntax only. Keep the JSON/SQL source record IDs stable. Undated events remain in Upcoming, after dated events. Without an end time, a known start moves an event to Past at that start; new interests close then. Slack handoffs remain available to published interested members until a known end or cancellation. Attendance reporting requires a confirmed end time; contact/agreement can be reported earlier. To cancel an event, set IsCancelled=true; members can still withdraw and check in. Publishing does not mean official organiser registration. No user event-creation UI is included.
+The timestamps above illustrate syntax only. Keep the JSON/SQL source record IDs stable. Undated events remain in Upcoming, after dated events. Without an end time, a known start moves an event to Past at that start; new interests close then. Slack handoffs remain available to published interested members until a known end or cancellation. Attendance reporting requires a known end or explicitly confirmed completion; contact/agreement can be reported earlier. To cancel an event, set IsCancelled=true; members can still withdraw. Publishing does not mean official organiser registration. Curated rows have CreatorId NULL; maintain them as the database owner. Members can separately publish their own unlimited-interest plans and posters from Post a plan.
 
 ## 8. Verification, backup and retention
 
@@ -130,4 +132,4 @@ Export using standard pg_dump (custom format), a direct owner connection and a c
 
 No automatic backup or trial-end purge scheduler is implemented. A maintainer must record the trial end date, purge identifiable rows within 30 days afterwards, and expire personal-data backups by the same deadline. Delete Users (cascades interests, check-ins and linked usage); do not delete DataProtectionKeys as a privacy purge. Retain only suitable aggregate assignment results, and reapply post-backup deletion requests after restoring an older backup.
 
-Monitor Neon's free compute/storage/transfer usage. Keep scale-to-zero; `/healthz` does not query the DB. Real user writes and signed-in account checks can wake it. The app is not an always-on service guarantee.
+Monitor Neon's free compute/storage/transfer usage, including poster bytes stored in PostgreSQL. Account deletion now also cascades owned posts, posters and other members' attached participation records. Keep scale-to-zero; `/healthz` does not query the DB. Real user writes and signed-in account checks can wake it. The app is not an always-on service guarantee.

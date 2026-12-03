@@ -41,7 +41,7 @@ const path = require('node:path');
         page.off('response', listener);
       }
       await page.goto(base + '/');
-      await page.getByRole('link', { name: 'See how it works', exact: true }).click();
+      await page.getByRole('link', { name: 'How it works', exact: true }).first().click();
       if (!page.url().endsWith('#how-it-works')) throw new Error('How-it-works link is broken');
       await page.close();
     }

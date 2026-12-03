@@ -82,6 +82,7 @@ public sealed class LoginWebFactory : WebApplicationFactory<Program>
             {
                 services.AddSingleton<IOptions<DatabaseSettings>>(Options.Create(new DatabaseSettings { ConnectionString = "test-only" }));
                 services.AddSingleton<IEventFlowStore>(EventStore);
+                services.AddSingleton<ICommunityPostStore>(EventStore);
                 services.Configure<EventFlowSettings>(o => o.SlackWorkspaceUrl = "https://example-kse.slack.com");
             }
             if (KeyRepository is not null)

@@ -125,7 +125,37 @@ public sealed class PostgresPersistenceTests
             Assert.Contains("encryptedSecret", (await db.ProtectionKeys.AsNoTracking().SingleAsync()).Xml);
 
             await store.RecordUsageAsync(user.Id, item.Id, "event_opened", now);
+            // Community writes run through the production PostgreSQL store too.
+            var posts = new PostgresCommunityPostStore(db);
+            var plan = new CommunityEvent { Id = Guid.NewGuid(), CreatorId = user.Id, Title = "A flexible plan", Description = "Company welcome",
+                Location = "Decide together", CreatedAt = now, UpdatedAt = now, IsPublished = true, Revision = 1 };
+            Assert.True(await posts.SavePostAsync(plan, 0, new([1, 2, 3], "image/webp", 10, 10), false));
+            Assert.False(await posts.SavePostAsync(plan, 0, null, false));
+            Assert.NotNull(await posts.GetPosterAsync(plan.Id));
+            Assert.False(await store.SetInterestAsync(user.Id, plan.Id, true, now));
+            plan.Revision = 2; plan.Title = "Updated plan";
+            Assert.True(await posts.SavePostAsync(plan, 1, null, false));
+            Assert.False(await posts.SavePostAsync(plan, 1, null, true));
+            Assert.Equal("Updated plan", (await store.GetEventAsync(plan.Id))!.Title);
+            Assert.NotNull(await posts.GetPosterAsync(plan.Id));
+            plan.Revision = 3;
+            Assert.True(await posts.SavePostAsync(plan, 2, null, true));
+            Assert.Null(await posts.GetPosterAsync(plan.Id));
+            plan.Revision = 4;
+            Assert.True(await posts.SavePostAsync(plan, 3, new([4, 5], "image/webp", 10, 10), false));
+            var peer = await store.GetOrCreateUserAsync("https://accounts.google.com", "post-participant", now);
+            await store.SaveProfileAsync(peer.Id, new("Peer", "U112ABCDEF", true), now);
+            Assert.True(await store.SetInterestAsync(peer.Id, plan.Id, true, now));
+            Assert.True(await posts.ActOnPostAsync(user.Id, plan.Id, Application.Models.PostAction.Finish, 4, now));
+            Assert.False(await posts.ActOnPostAsync(user.Id, plan.Id, Application.Models.PostAction.Cancel, 4, now));
+            Assert.Contains(await store.PendingFeedbackAsync(user.Id, now), e => e.Id == plan.Id);
+            Assert.Contains(await store.PendingFeedbackAsync(peer.Id, now), e => e.Id == plan.Id);
+            await posts.SetTourSeenAsync(user.Id); Assert.Equal(1, (await store.GetUserAsync(user.Id))!.TourVersion);
+            var ownPlanId = plan.Id; plan.Id = item.Id;
+            Assert.False(await posts.SavePostAsync(plan, 0, null, false));
             await store.DeleteUserAsync(user.Id);
+            Assert.Empty(await db.EventPosters.ToListAsync());
+            Assert.Null(await store.GetEventAsync(ownPlanId));
             Assert.Empty(await db.Interests.AsNoTracking().ToListAsync());
             Assert.Empty(await db.CheckIns.AsNoTracking().ToListAsync());
             Assert.Empty(await db.UsageEvents.AsNoTracking().ToListAsync());

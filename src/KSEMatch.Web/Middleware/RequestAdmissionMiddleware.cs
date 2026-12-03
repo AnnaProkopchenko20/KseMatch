@@ -45,15 +45,19 @@ public sealed class RequestAdmissionMiddleware(RequestDelegate next)
     public async Task InvokeAsync(HttpContext context, RequestAdmissionLimits limits)
     {
         if (RequestAdmissionLimits.IsErrorReexecution(context)) { await next(context); return; }
-        if (context.Request.ContentLength > RequestProtectionOptions.MaximumBodyBytes)
+        var editorUpload = HttpMethods.IsPost(context.Request.Method) && context.Request.HasFormContentType &&
+            context.Request.ContentType!.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase) &&
+            (context.Request.Path == "/events/new" || context.Request.Path.StartsWithSegments("/events/edit"));
+        var maximumBody = editorUpload ? RequestProtectionOptions.MaximumUploadBodyBytes : RequestProtectionOptions.MaximumBodyBytes;
+        if (context.Request.ContentLength > maximumBody)
         {
             context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
             context.Response.ContentType = "text/plain; charset=utf-8";
-            await context.Response.WriteAsync("This request is too large. Please submit only the form fields.", context.RequestAborted);
+            await context.Response.WriteAsync("This request is too large. Posters must be up to 5 MB.", context.RequestAborted);
             return;
         }
         var bodyLimit = context.Features.Get<IHttpMaxRequestBodySizeFeature>();
-        if (bodyLimit is { IsReadOnly: false }) bodyLimit.MaxRequestBodySize = RequestProtectionOptions.MaximumBodyBytes;
+        if (bodyLimit is { IsReadOnly: false }) bodyLimit.MaxRequestBodySize = maximumBody;
         using var request = limits.Requests.AttemptAcquire();
         if (!request.IsAcquired) { await RequestAdmissionLimits.RejectAsync(context, request); return; }
         if (HttpMethods.IsPost(context.Request.Method) && context.Request.Path.StartsWithSegments("/login", StringComparison.OrdinalIgnoreCase))

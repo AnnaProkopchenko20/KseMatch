@@ -37,14 +37,17 @@ public static class ServiceCollectionExtensions
             }).ValidateOnStart();
         services.AddSingleton<IValidateOptions<SiteOptions>, SiteOptionsValidator>();
         services.AddScoped<KSEMatch.Web.Filters.ProductAnalyticsPageFilter>();
-        services.AddRazorPages(options => options.Conventions.ConfigureFilter(
-            new Microsoft.AspNetCore.Mvc.ServiceFilterAttribute(typeof(KSEMatch.Web.Filters.ProductAnalyticsPageFilter))));
+        services.AddRazorPages(options =>
+        {
+            options.Conventions.ConfigureFilter(new Microsoft.AspNetCore.Mvc.ServiceFilterAttribute(typeof(KSEMatch.Web.Filters.ProductAnalyticsPageFilter)));
+            options.Conventions.AddPageRoute("/Events/Edit", "/events/new");
+        });
         services.Configure<FormOptions>(options =>
         {
             options.ValueCountLimit = 16;
             options.KeyLengthLimit = 128;
             options.ValueLengthLimit = 4096;
-            options.MultipartBodyLengthLimit = RequestProtectionOptions.MaximumBodyBytes;
+            options.MultipartBodyLengthLimit = RequestProtectionOptions.MaximumUploadBodyBytes;
         });
         services.AddOptions<RequestProtectionOptions>().BindConfiguration("RequestProtection")
             .Validate(o => o.ConcurrentRequests is > 0 and <= 100 && o.TotalRequestsPerMinute > 0 &&

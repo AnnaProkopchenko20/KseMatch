@@ -13,6 +13,7 @@ public sealed class UserAccount
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? FirstLookingAt { get; set; }
     public DateTimeOffset? PublicationAcceptedAt { get; set; }
+    public int TourVersion { get; set; }
 }
 
 public sealed class CommunityEvent
@@ -28,6 +29,10 @@ public sealed class CommunityEvent
     public DateTimeOffset? OutcomeConfirmedEndedAt { get; set; }
     public bool IsPublished { get; set; }
     public bool IsCancelled { get; set; }
+    public Guid? CreatorId { get; set; }
+    public DateTimeOffset? CreatedAt { get; set; }
+    public DateTimeOffset? UpdatedAt { get; set; }
+    public int Revision { get; set; }
 }
 
 public sealed class EventInterest

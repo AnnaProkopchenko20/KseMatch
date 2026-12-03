@@ -48,6 +48,10 @@ public sealed class PostHogProductAnalytics(IPostHogClient client, IOptions<Anal
             ProductEvent.ContactAttempt => "contact_attempt",
             ProductEvent.CheckInSaved => "checkin_saved",
             ProductEvent.FeedbackSubmitted => "feedback_submitted",
+            ProductEvent.PostPublished => "post_published",
+            ProductEvent.PostUpdated => "post_updated",
+            ProductEvent.PostCancelled => "post_cancelled",
+            ProductEvent.PostFinished => "post_finished",
             _ => throw new ArgumentOutOfRangeException(nameof(value))
         };
         Dictionary<string, object> properties = new()
@@ -56,7 +60,8 @@ public sealed class PostHogProductAnalytics(IPostHogClient client, IOptions<Anal
             ["schema_version"] = 1, ["$geoip_disable"] = true
         };
         if (value.Type is ProductEvent.EventOpened or ProductEvent.InterestJoined or ProductEvent.InterestWithdrawn or
-            ProductEvent.ContactAttempt or ProductEvent.CheckInSaved or ProductEvent.FeedbackSubmitted)
+            ProductEvent.ContactAttempt or ProductEvent.CheckInSaved or ProductEvent.FeedbackSubmitted or
+            ProductEvent.PostPublished or ProductEvent.PostUpdated or ProductEvent.PostCancelled or ProductEvent.PostFinished)
             properties["event_id"] = value.EventId is { } id && id != Guid.Empty
                 ? id.ToString("D") : throw new ArgumentException("An event ID is required.");
         if (value.Type == ProductEvent.LoginSucceeded) properties["provider"] = "google";

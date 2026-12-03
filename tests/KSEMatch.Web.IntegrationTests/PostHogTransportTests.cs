@@ -145,6 +145,20 @@ public sealed class PostHogTransportTests
         return builder;
     }
 
+    [Theory]
+    [InlineData(ProductEvent.PostPublished, "post_published")]
+    [InlineData(ProductEvent.PostUpdated, "post_updated")]
+    [InlineData(ProductEvent.PostCancelled, "post_cancelled")]
+    [InlineData(ProductEvent.PostFinished, "post_finished")]
+    public void PostingPayloadHasOnlyIdentifiersAndStandardProperties(ProductEvent type, string name)
+    {
+        var id = Guid.NewGuid();
+        var payload = PostHogProductAnalytics.CreatePayload(new(type, Guid.NewGuid(), DateTimeOffset.UtcNow, id), "Production", false);
+        Assert.Equal(name, payload.Name); Assert.Equal(id.ToString(), payload.Properties["event_id"]);
+        Assert.Equal(5, payload.Properties.Count);
+        Assert.Throws<ArgumentException>(() => PostHogProductAnalytics.CreatePayload(new(type, Guid.NewGuid(), DateTimeOffset.UtcNow), "Production", false));
+    }
+
     private sealed class RecordingHandler : HttpMessageHandler
     {
         public ConcurrentQueue<(Uri Uri, string Body)> Requests { get; } = new();

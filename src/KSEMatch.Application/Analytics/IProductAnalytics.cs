@@ -9,7 +9,8 @@ public interface IProductAnalytics
 public enum ProductEvent
 {
     LoginSucceeded, EventsOpened, EventOpened, ProfileSaved,
-    InterestJoined, InterestWithdrawn, ContactAttempt, CheckInSaved, FeedbackSubmitted
+    InterestJoined, InterestWithdrawn, ContactAttempt, CheckInSaved, FeedbackSubmitted,
+    PostPublished, PostUpdated, PostCancelled, PostFinished
 }
 
 // Deliberately no arbitrary properties, identity claims, URLs or free text.

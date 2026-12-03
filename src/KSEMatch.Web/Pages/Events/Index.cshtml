@@ -4,13 +4,22 @@
 <section class="flow-section"><div class="container">
     <div class="flow-heading">
         <div><p class="eyebrow">KSE COMMUNITY</p><h1>@(Model.Past ? "Past events" : "Find your next event")</h1><p>Find something worth going to. Meet someone to go with.</p></div>
-        <a class="button button-secondary" asp-page="/Profile">My profile</a>
+        <div class="button-row"><a class="button" href="/events/new" id="post-plan-link">Post a plan</a><a class="button button-secondary" asp-page="/Events/Mine">My posts</a><a class="button button-secondary" asp-page="/Profile" id="my-profile-link">My profile</a></div>
     </div>
     <nav class="flow-tabs" aria-label="Event dates">
         <a class="@(Model.Past ? "" : "selected")" asp-page="/Events/Index" aria-current="@(Model.Past ? null : "page")">Upcoming</a>
-        <a class="@(Model.Past ? "selected" : "")" asp-page="/Events/Index" asp-route-past="true" aria-current="@(Model.Past ? "page" : null)">Past events &amp; check-ins</a>
+        <a class="@(Model.Past ? "selected" : "")" asp-page="/Events/Index" asp-route-past="true" aria-current="@(Model.Past ? "page" : null)" id="past-events-link">Past events &amp; check-ins</a>
     </nav>
     @if (TempData["Notice"] is string notice) { <p class="notice" role="status">@notice</p> }
+    @if (Model.OfferTour)
+    {
+        <aside class="tour-welcome"><div><strong>Find company or share a plan.</strong><p>New here? Get acquainted in five quick steps.</p></div><button type="button" class="button" data-tour-start hidden>Show me around</button><form method="post" asp-page-handler="TourSeen"><button class="button button-secondary">Skip</button></form></aside>
+    }
+    <form method="post" asp-page-handler="TourSeen" data-tour-seen hidden></form>
+    <dialog class="app-tour" id="app-tour" aria-labelledby="tour-title" aria-describedby="tour-description" data-auto-start="@(Model.Tour ? "true" : "false")">
+        <p class="eyebrow" data-tour-progress>GET ACQUAINTED</p><h2 id="tour-title"></h2><p id="tour-description"></p>
+        <p class="caption" data-tour-status role="status"></p><div class="button-row"><button type="button" class="button button-secondary" data-tour-back>Back</button><button type="button" class="button" data-tour-next>Next</button><button type="button" class="button button-secondary" data-tour-skip>Skip tour</button><button type="button" class="button button-secondary" data-tour-close hidden>Close for now</button></div>
+    </dialog>
     @if (Model.PendingFeedback.Count > 0)
     {
         <section class="feedback-reminders" aria-labelledby="feedback-heading">
@@ -32,24 +41,24 @@
         </section>
     }
     @if (Model.Events.Count == 0)
-    { <div class="empty-card"><h2>@(Model.Past ? "No past events yet." : "No upcoming events yet.")</h2><p>The team is curating the event list. Check back soon.</p></div> }
-    <div class="event-grid">
+    { <div class="empty-card"><h2>@(Model.Past ? "No past events yet." : "No upcoming events yet.")</h2><p>Have something in mind? Post a plan and find company.</p></div> }
+    <div class="event-grid" id="event-list">
     @foreach (var entry in Model.Events)
     {
         var titleId = "event-title-" + entry.Event.Id;
         <a class="event-card" asp-page="/Events/Details" asp-route-id="@entry.Event.Id" aria-labelledby="@titleId">
             <div class="event-card-heading">
-                <p class="event-status @(entry.Event.IsCancelled ? "status-cancelled" : entry.IsInterested ? "status-interested" : "")">@(entry.Event.IsCancelled ? "Cancelled" : entry.IsInterested ? "You're interested" : "Community event")</p>
+                <p class="event-status @(entry.Event.IsCancelled ? "status-cancelled" : entry.IsInterested ? "status-interested" : "")">@(entry.Event.IsCancelled ? "Cancelled" : entry.IsInterested ? "You're interested" : entry.Event.CreatorId == Model.CurrentUserId ? "Your plan" : entry.Event.CreatorId is not null ? "Community plan" : "Community event")</p>
                 <h2 id="@titleId">@entry.Event.Title</h2>
             </div>
             @if (!string.IsNullOrWhiteSpace(entry.Event.ImagePath))
             { <div class="event-card-media"><img class="event-cover" src="@entry.Event.ImagePath" alt="" loading="lazy" /></div> }
             <dl class="event-card-facts">
-                <div><dt>When</dt><dd>@EventDisplay.Day(entry.Event.StartsAt)<span class="event-time">@EventDisplay.Hours(entry.Event.StartsAt, entry.Event.EndsAt)</span></dd></div>
+                <div><dt>When</dt><dd>@(entry.Event.CreatorId is not null && entry.Event.StartsAt is null ? "Decide together" : EventDisplay.Day(entry.Event.StartsAt))<span class="event-time">@(entry.Event.CreatorId is not null && entry.Event.StartsAt is null ? "Contact the creator" : EventDisplay.Hours(entry.Event.StartsAt, entry.Event.EndsAt))</span></dd></div>
                 <div><dt>Where</dt><dd>@EventDisplay.Location(entry.Event.Location)</dd></div>
             </dl>
             <p class="event-excerpt">@(string.IsNullOrWhiteSpace(entry.Event.Description) ? "More details will be added soon." : entry.Event.Description)</p>
-            <div class="event-card-bottom"><span>@entry.InterestedCount interested</span><span class="event-open">View event <span aria-hidden="true">&#8594;</span></span></div>
+            <div class="event-card-bottom"><span>@entry.InterestedCount interested</span><span class="event-open">@(entry.Event.CreatorId is not null ? "View plan" : "View event") <span aria-hidden="true">&#8594;</span></span></div>
         </a>
     }
     </div>

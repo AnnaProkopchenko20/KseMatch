@@ -49,6 +49,12 @@ public static class DependencyInjection
         services.AddScoped<ICheckInService>(sp => new AnalyticsCheckInService(sp.GetRequiredService<CheckInService>(),
             sp.GetRequiredService<IProductAnalytics>(), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped(sp => new FeedbackService(sp.GetRequiredService<IEventFlowStore>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IPosterProcessor, KSEMatch.Infrastructure.Images.PosterProcessor>();
+        services.AddScoped<ICommunityPostStore>(sp => new PostgresCommunityPostStore(sp.GetRequiredService<KseMatchDbContext>()));
+        services.AddScoped(sp => new CommunityPostService(sp.GetRequiredService<IEventFlowStore>(), sp.GetRequiredService<ICommunityPostStore>(),
+            sp.GetRequiredService<IPosterProcessor>(), sp.GetRequiredService<EventFlowSettings>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<ICommunityPostService>(sp => new AnalyticsCommunityPostService(sp.GetRequiredService<CommunityPostService>(),
+            sp.GetRequiredService<IProductAnalytics>(), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IFeedbackService>(sp => new AnalyticsFeedbackService(sp.GetRequiredService<FeedbackService>(),
             sp.GetRequiredService<IProductAnalytics>(), sp.GetRequiredService<TimeProvider>()));
         if (database.IsConfigured) services.AddHostedService<KeyRingValidationService>();

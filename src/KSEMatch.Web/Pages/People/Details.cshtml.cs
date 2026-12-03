@@ -18,7 +18,8 @@ public sealed class DetailsModel : EventPageModel
         Profile = new(user.Id, user.DisplayName, user.SlackMemberId);
         SlackUrl = HttpContext.RequestServices.GetRequiredService<EventFlowSettings>().ProfileUrl(user.SlackMemberId);
         if (eventId is { } itemId && (await Store.GetEventAsync(itemId, ct)) is { IsPublished: true, IsCancelled: false } item &&
-            !KSEMatch.Application.Services.Implementation.FeedbackService.HasEnded(item, Clock.GetUtcNow()) && await Store.HasInterestAsync(id, itemId, true, ct)) EventId = itemId;
+            !KSEMatch.Application.Services.Implementation.FeedbackService.HasEnded(item, Clock.GetUtcNow()) &&
+            (item.CreatorId == id || await Store.HasInterestAsync(id, itemId, true, ct))) EventId = itemId;
         return Page();
     }
 }

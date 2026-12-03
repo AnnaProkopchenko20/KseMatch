@@ -381,3 +381,79 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261203183147_AddCommunityPosting') THEN
+    ALTER TABLE ksematch."Users" ADD "TourVersion" integer NOT NULL DEFAULT 0;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261203183147_AddCommunityPosting') THEN
+    ALTER TABLE ksematch."Events" ADD "CreatedAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261203183147_AddCommunityPosting') THEN
+    ALTER TABLE ksematch."Events" ADD "CreatorId" uuid;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261203183147_AddCommunityPosting') THEN
+    ALTER TABLE ksematch."Events" ADD "Revision" integer NOT NULL DEFAULT 0;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261203183147_AddCommunityPosting') THEN
+    ALTER TABLE ksematch."Events" ADD "UpdatedAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261203183147_AddCommunityPosting') THEN
+    CREATE TABLE ksematch."EventPosters" (
+        "EventId" uuid NOT NULL,
+        "Content" bytea NOT NULL,
+        "ContentType" character varying(30) NOT NULL,
+        "Width" integer NOT NULL,
+        "Height" integer NOT NULL,
+        CONSTRAINT "PK_EventPosters" PRIMARY KEY ("EventId"),
+        CONSTRAINT poster_storage_limit CHECK (octet_length("Content") <= 2097152 AND "ContentType" = 'image/webp'),
+        CONSTRAINT "FK_EventPosters_Events_EventId" FOREIGN KEY ("EventId") REFERENCES ksematch."Events" ("Id") ON DELETE CASCADE
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261203183147_AddCommunityPosting') THEN
+    CREATE INDEX "IX_Events_CreatorId" ON ksematch."Events" ("CreatorId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261203183147_AddCommunityPosting') THEN
+    ALTER TABLE ksematch."Events" ADD CONSTRAINT "FK_Events_Users_CreatorId" FOREIGN KEY ("CreatorId") REFERENCES ksematch."Users" ("Id") ON DELETE CASCADE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261203183147_AddCommunityPosting') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261203183147_AddCommunityPosting', '10.0.9');
+    END IF;
+END $EF$;
+COMMIT;
+

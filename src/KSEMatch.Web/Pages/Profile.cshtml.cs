@@ -9,6 +9,7 @@ public sealed class ProfileModel : EventPageModel
     [BindProperty] public string DisplayName { get; set; } = "";
     [BindProperty] public string SlackMemberId { get; set; } = "";
     [BindProperty] public bool Publish { get; set; }
+    [BindProperty(SupportsGet = true)] public bool ForPosting { get; set; }
     public string? SlackUrl => HttpContext.RequestServices.GetRequiredService<EventFlowSettings>().ProfileUrl(SlackMemberId);
     public string? Error { get; private set; }
 
@@ -29,6 +30,7 @@ public sealed class ProfileModel : EventPageModel
             .SaveAsync(ActorId, new(DisplayName, SlackMemberId, Publish), ct);
         if (!result.Success) { Error = result.Error; return Page(); }
         TempData["Notice"] = Publish ? "Profile saved. You can now join an event's interested list." : "Profile hidden and event interests withdrawn.";
+        if (ForPosting && Publish) return Redirect("/events/new");
         return RedirectToPage("/Events/Index");
     }
 }

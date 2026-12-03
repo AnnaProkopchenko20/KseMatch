@@ -1,9 +1,11 @@
 using KSEMatch.Infrastructure;
+using KSEMatch.Infrastructure.Analytics;
 using KSEMatch.Web.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddSimpleConsole(options => options.SingleLine = true);
+builder.AddProductAnalytics();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);

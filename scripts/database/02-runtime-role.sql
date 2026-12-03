@@ -19,5 +19,6 @@ GRANT USAGE ON SCHEMA ksematch TO ksematch_app;
 GRANT SELECT ON ksematch."Events" TO ksematch_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ksematch."Users", ksematch."Interests", ksematch."CheckIns", ksematch."UsageEvents" TO ksematch_app;
 GRANT SELECT, INSERT ON ksematch."DataProtectionKeys" TO ksematch_app;
+GRANT SELECT, INSERT ON ksematch."AnalyticsDeletionRequests" TO ksematch_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ksematch TO ksematch_app;
 -- No schema CREATE, event editing, migration-history editing, or key deletion grants.

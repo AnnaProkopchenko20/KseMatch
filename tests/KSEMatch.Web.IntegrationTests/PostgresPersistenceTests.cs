@@ -44,11 +44,12 @@ public sealed class PostgresPersistenceTests
             var item = new CommunityEvent { Id = Guid.NewGuid(), Title = "PostgreSQL verification", Location = "Test only",
                 StartsAt = now.AddDays(1), EndsAt = now.AddDays(1).AddHours(1), IsPublished = true };
             db.Events.Add(item); await db.SaveChangesAsync();
-            await Task.WhenAll(Enumerable.Range(0, 12).Select(async _ =>
+            var transitions = await Task.WhenAll(Enumerable.Range(0, 12).Select(async _ =>
             {
                 await using var competing = new KseMatchDbContext(options);
-                await new PostgresEventFlowStore(competing).SetInterestAsync(user.Id, item.Id, true, now);
+                return await new PostgresEventFlowStore(competing).SetInterestAsync(user.Id, item.Id, true, now);
             }));
+            Assert.Equal(1, transitions.Count(changed => changed));
             Assert.Single(await db.Interests.AsNoTracking().ToListAsync());
             Assert.Single(await db.UsageEvents.Where(x => x.Action == "interest_joined").ToListAsync());
             Assert.Equal(1, Assert.Single(await store.ListEventsAsync(user.Id, false, now)).InterestedCount);
@@ -94,6 +95,9 @@ public sealed class PostgresPersistenceTests
             Assert.Empty(await db.Interests.AsNoTracking().ToListAsync());
             Assert.Empty(await db.CheckIns.AsNoTracking().ToListAsync());
             Assert.Empty(await db.UsageEvents.AsNoTracking().ToListAsync());
+            Assert.Equal(user.Id, (await db.AnalyticsDeletionRequests.SingleAsync()).UserId);
+            await store.DeleteUserAsync(user.Id); // Retry cannot duplicate the durable cleanup request.
+            Assert.Single(await db.AnalyticsDeletionRequests.ToListAsync());
             Assert.Equal(4, await db.Events.CountAsync());
         }
         finally

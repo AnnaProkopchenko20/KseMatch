@@ -1,5 +1,5 @@
 using KSEMatch.Application.Models;
-using KSEMatch.Application.Services.Implementation;
+using KSEMatch.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KSEMatch.Web.Pages.Events;
@@ -25,7 +25,7 @@ public sealed class DetailsModel : EventPageModel
     public async Task<IActionResult> OnPostInterestAsync(Guid id, bool interested, CancellationToken ct)
     {
         if (RequireDatabase() is { } unavailable) return unavailable;
-        var result = await HttpContext.RequestServices.GetRequiredService<EventFlowService>().SetInterestAsync(ActorId, id, interested, ct);
+        var result = await HttpContext.RequestServices.GetRequiredService<IEventFlowService>().SetInterestAsync(ActorId, id, interested, ct);
         if (result.Success) return RedirectToPage(new { id });
         Error = result.Error;
         return await LoadAsync(id, ct) ?? Page();
@@ -34,7 +34,7 @@ public sealed class DetailsModel : EventPageModel
     public async Task<IActionResult> OnPostContactAsync(Guid id, Guid personId, CancellationToken ct)
     {
         if (RequireDatabase() is { } unavailable) return unavailable;
-        var url = await HttpContext.RequestServices.GetRequiredService<EventFlowService>().ContactAsync(ActorId, id, personId, ct);
+        var url = await HttpContext.RequestServices.GetRequiredService<IEventFlowService>().ContactAsync(ActorId, id, personId, ct);
         return url is null ? NotFound() : Redirect(url);
     }
 

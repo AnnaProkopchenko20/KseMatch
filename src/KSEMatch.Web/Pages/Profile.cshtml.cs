@@ -1,4 +1,4 @@
-using KSEMatch.Application.Services.Implementation;
+using KSEMatch.Application.Services;
 using KSEMatch.Application.Settings;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,7 +25,7 @@ public sealed class ProfileModel : EventPageModel
     {
         if (RequireDatabase() is { } unavailable) return unavailable;
         if (!ModelState.IsValid) { Error = "Please complete the profile fields."; return Page(); }
-        var result = await HttpContext.RequestServices.GetRequiredService<ProfileService>()
+        var result = await HttpContext.RequestServices.GetRequiredService<IProfileService>()
             .SaveAsync(ActorId, new(DisplayName, SlackMemberId, Publish), ct);
         if (!result.Success) { Error = result.Error; return Page(); }
         TempData["Notice"] = Publish ? "Profile saved. You can now join an event's interested list." : "Profile hidden and event interests withdrawn.";

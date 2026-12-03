@@ -16,6 +16,8 @@ using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using KSEMatch.Application.Services;
+using KSEMatch.Application.Analytics;
+using KSEMatch.Infrastructure.Analytics;
 using KSEMatch.Application.Settings;
 using KSEMatch.Infrastructure.Configuration;
 using KSEMatch.TestSupport;
@@ -36,6 +38,8 @@ public sealed class LoginWebFactory : WebApplicationFactory<Program>
     public string Email { get; set; } = "tester@kse.org.ua";
     public string Subject { get; set; } = "google-subject-1";
     public MemoryEventFlowStore? EventStore { get; set; }
+    public IProductAnalytics? Analytics { get; set; }
+    public HttpMessageHandler? AnalyticsTransport { get; set; }
     public IXmlRepository? KeyRepository { get; set; }
     public X509Certificate2? KeyCertificate { get; set; }
     public string HostedDomain { get; set; } = "kse.org.ua";
@@ -59,11 +63,21 @@ public sealed class LoginWebFactory : WebApplicationFactory<Program>
             ["Site:PublicOrigin"] = "https://localhost:7147",
             ["Site:ContactEmail"] = "team@kse.org.ua",
             ["Authentication:Google:ClientId"] = Configured ? "test-client" : "",
-            ["Authentication:Google:ClientSecret"] = Configured ? "test-secret" : ""
+            ["Authentication:Google:ClientSecret"] = Configured ? "test-secret" : "",
+            ["Analytics:Enabled"] = "false"
         }).AddInMemoryCollection(ConfigurationOverrides));
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(Clock);
+            if (Analytics is not null) services.AddSingleton<IProductAnalytics>(Analytics);
+            if (AnalyticsTransport is not null)
+            {
+                // Minimal-host test configuration overrides arrive after Program's
+                // registration. Apply the same optional registration here using
+                // the explicit enabled configuration for the real-SDK HTTP test.
+                services.AddProductAnalytics(new ConfigurationBuilder().AddInMemoryCollection(ConfigurationOverrides).Build());
+                services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(() => AnalyticsTransport));
+            }
             if (EventStore is not null)
             {
                 services.AddSingleton<IOptions<DatabaseSettings>>(Options.Create(new DatabaseSettings { ConnectionString = "test-only" }));

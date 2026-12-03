@@ -3,23 +3,23 @@ using KSEMatch.Application.Settings;
 
 namespace KSEMatch.Application.Services.Implementation;
 
-public sealed class EventFlowService(IEventFlowStore store, EventFlowSettings settings, TimeProvider clock)
+public sealed class EventFlowService(IEventFlowStore store, EventFlowSettings settings, TimeProvider clock) : IEventFlowService
 {
-    public async Task<FlowResult> SetInterestAsync(Guid actorId, Guid eventId, bool interested, CancellationToken ct = default)
+    public async Task<InterestChangeResult> SetInterestAsync(Guid actorId, Guid eventId, bool interested, CancellationToken ct = default)
     {
         var user = await store.GetUserAsync(actorId, ct);
-        if (user is null || user.IsDisabled) return FlowResult.Invalid("Please sign in again.");
+        if (user is null || user.IsDisabled) return InterestChangeResult.Invalid("Please sign in again.");
         var item = await store.GetEventAsync(eventId, ct);
-        if (item is null || !item.IsPublished) return FlowResult.Invalid("This event is unavailable.");
+        if (item is null || !item.IsPublished) return InterestChangeResult.Invalid("This event is unavailable.");
         if (interested)
         {
             if (!user.IsPublished || settings.ProfileUrl(user.SlackMemberId) is null)
-                return FlowResult.Invalid("Save and publish your name and Slack contact before joining an event.");
+                return InterestChangeResult.Invalid("Save and publish your name and Slack contact before joining an event.");
             if (item.IsCancelled || item.StartsAt <= clock.GetUtcNow() || item.EndsAt <= clock.GetUtcNow())
-                return FlowResult.Invalid("This event is cancelled or has already started.");
+                return InterestChangeResult.Invalid("This event is cancelled or has already started.");
         }
-        await store.SetInterestAsync(actorId, eventId, interested, clock.GetUtcNow(), ct);
-        return FlowResult.Ok();
+        var changed = await store.SetInterestAsync(actorId, eventId, interested, clock.GetUtcNow(), ct);
+        return new(true, changed);
     }
 
     public async Task<string?> ContactAsync(Guid actorId, Guid eventId, Guid personId, CancellationToken ct = default)

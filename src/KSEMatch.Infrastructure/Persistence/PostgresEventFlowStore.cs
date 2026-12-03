@@ -34,8 +34,22 @@ public sealed class PostgresEventFlowStore(KseMatchDbContext db) : IEventFlowSto
     public async Task RevokeSessionsAsync(Guid userId, CancellationToken ct = default) =>
         await db.Users.Where(x => x.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(x => x.SessionVersion, x => x.SessionVersion + 1), ct);
 
-    public async Task DeleteUserAsync(Guid userId, CancellationToken ct = default) =>
+    public Task DeleteUserAsync(Guid userId, CancellationToken ct = default) =>
+        DeleteUserWithAnalyticsCleanupAsync(userId, DateTimeOffset.UtcNow, ct);
+
+    public async Task DeleteUserWithAnalyticsCleanupAsync(Guid userId, DateTimeOffset now, CancellationToken ct = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // Deliberately no FK: the cleanup request must survive the account cascade.
+        // Queue even if tracking is currently disabled; it may have been enabled before.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO ksematch."AnalyticsDeletionRequests" ("UserId", "RequestedAt")
+            SELECT {userId}, {now} FROM ksematch."Users" WHERE "Id" = {userId}
+            ON CONFLICT ("UserId") DO NOTHING
+            """, ct);
         await db.Users.Where(x => x.Id == userId).ExecuteDeleteAsync(ct);
+        await transaction.CommitAsync(ct);
+    }
 
     public async Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default) =>
         await db.Events.AsNoTracking().Where(e => e.IsPublished && (past
@@ -59,7 +73,7 @@ public sealed class PostgresEventFlowStore(KseMatchDbContext db) : IEventFlowSto
     public Task<bool> HasInterestAsync(Guid userId, Guid eventId, bool activeOnly, CancellationToken ct = default) =>
         db.Interests.AnyAsync(x => x.UserId == userId && x.EventId == eventId && (!activeOnly || x.IsActive), ct);
 
-    public async Task SetInterestAsync(Guid userId, Guid eventId, bool active, DateTimeOffset now, CancellationToken ct = default)
+    public async Task<bool> SetInterestAsync(Guid userId, Guid eventId, bool active, DateTimeOffset now, CancellationToken ct = default)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         // PostgreSQL resolves concurrent clicks atomically. Unchanged requests produce no metric.
@@ -79,6 +93,7 @@ public sealed class PostgresEventFlowStore(KseMatchDbContext db) : IEventFlowSto
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, false), ct);
         if (changed > 0) await RecordUsageAsync(userId, eventId, active ? "interest_joined" : "interest_withdrawn", now, ct);
         await transaction.CommitAsync(ct);
+        return changed > 0;
     }
 
     public async Task RecordUsageAsync(Guid userId, Guid? eventId, string action, DateTimeOffset now, CancellationToken ct = default)

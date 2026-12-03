@@ -36,7 +36,9 @@ public static class ServiceCollectionExtensions
                     site.PublicOrigin = "https://localhost:7147";
             }).ValidateOnStart();
         services.AddSingleton<IValidateOptions<SiteOptions>, SiteOptionsValidator>();
-        services.AddRazorPages();
+        services.AddScoped<KSEMatch.Web.Filters.ProductAnalyticsPageFilter>();
+        services.AddRazorPages(options => options.Conventions.ConfigureFilter(
+            new Microsoft.AspNetCore.Mvc.ServiceFilterAttribute(typeof(KSEMatch.Web.Filters.ProductAnalyticsPageFilter))));
         services.Configure<FormOptions>(options =>
         {
             options.ValueCountLimit = 16;

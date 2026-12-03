@@ -11,6 +11,7 @@ public sealed class KseMatchDbContext(DbContextOptions<KseMatchDbContext> option
     public DbSet<EventCheckIn> CheckIns => Set<EventCheckIn>();
     public DbSet<UsageEvent> UsageEvents => Set<UsageEvent>();
     public DbSet<StoredProtectionKey> ProtectionKeys => Set<StoredProtectionKey>();
+    public DbSet<AnalyticsDeletionRequest> AnalyticsDeletionRequests => Set<AnalyticsDeletionRequest>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -61,7 +62,18 @@ public sealed class KseMatchDbContext(DbContextOptions<KseMatchDbContext> option
             b.ToTable("DataProtectionKeys"); b.HasKey(x => x.Id);
             b.Property(x => x.FriendlyName).HasMaxLength(200);
         });
+        model.Entity<AnalyticsDeletionRequest>(b =>
+        {
+            b.ToTable("AnalyticsDeletionRequests"); b.HasKey(x => x.UserId);
+            b.HasIndex(x => x.RequestedAt);
+        });
     }
+}
+
+public sealed class AnalyticsDeletionRequest
+{
+    public Guid UserId { get; set; }
+    public DateTimeOffset RequestedAt { get; set; }
 }
 
 public sealed class StoredProtectionKey

@@ -69,3 +69,8 @@ public sealed record FlowResult(bool Success, string? Error = null)
     public static FlowResult Ok() => new(true);
     public static FlowResult Invalid(string message) => new(false, message);
 }
+
+public sealed record InterestChangeResult(bool Success, bool Changed, string? Error = null)
+{
+    public static InterestChangeResult Invalid(string message) => new(false, false, message);
+}

@@ -1,5 +1,5 @@
 using KSEMatch.Application.Models;
-using KSEMatch.Application.Services.Implementation;
+using KSEMatch.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KSEMatch.Web.Pages.Events;
@@ -27,7 +27,7 @@ public sealed class CheckInModel : EventPageModel
     {
         if (await LoadAsync(id, ct) is { } unavailable) return unavailable;
         if (!ModelState.IsValid) { Error = "Please check your answers and date."; return Page(); }
-        var result = await HttpContext.RequestServices.GetRequiredService<CheckInService>().SaveAsync(ActorId, id,
+        var result = await HttpContext.RequestServices.GetRequiredService<ICheckInService>().SaveAsync(ActorId, id,
             new(Contacted, FirstContactDate, Agreed, AttendedTogether, Helped), ct);
         if (!result.Success) { Error = result.Error; return Page(); }
         TempData["Notice"] = "Your check-in was saved. Thank you! You can update it later.";

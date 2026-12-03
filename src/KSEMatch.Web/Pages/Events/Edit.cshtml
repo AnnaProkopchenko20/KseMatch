@@ -1,0 +1,28 @@
+@page "/events/edit/{id:guid?}"
+@model KSEMatch.Web.Pages.Events.EditModel
+@{ ViewData["Title"] = Model.Revision == 0 ? "Post a plan" : "Edit your plan"; }
+<section class="flow-section"><div class="container narrow-container">
+<a class="back-link" asp-page="/Events/Index">Back to events</a>
+<div class="flow-card"><p class="eyebrow">BETTER WITH COMPANY</p><h1>@ViewData["Title"]</h1>
+<p>A club meetup, a concert or just hanging out. Share what you want to do.</p>
+<p class="notice">Interest is open to everyone in this KSE space. It does not reserve tickets or confirm attendance.</p>
+@if (Model.Error is not null) { <p class="notice validation-message" role="alert">@Model.Error</p> }
+<form method="post" enctype="multipart/form-data" class="flow-form post-form">
+    <input asp-for="PostId" type="hidden" /><input asp-for="Revision" type="hidden" />
+    <label asp-for="Title">What do you want to do?</label><input asp-for="Title" maxlength="200" minlength="3" required placeholder="Anyone up for ice skating?" />
+    <label asp-for="Description">Tell people about the plan</label><textarea asp-for="Description" rows="5" maxlength="4000" required placeholder="What is it, who might enjoy it, and what should people know?"></textarea>
+    <label class="checkbox-row"><input asp-for="DecideTime" /><span>Decide the time together</span></label>
+    <fieldset class="post-times"><legend>When? (Kyiv time)</legend>
+        <label asp-for="StartLocal">Start</label><input asp-for="StartLocal" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+        <label asp-for="EndLocal">End (optional)</label><input asp-for="EndLocal" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+        <p class="caption">An end time lets us offer feedback afterward. You can also mark your plan finished from My posts.</p>
+    </fieldset>
+    <label asp-for="Location">Where? (optional)</label><input asp-for="Location" maxlength="300" placeholder="Place, online, or decide together" />
+    <label asp-for="SourceUrl">Information / registration link (optional)</label><input asp-for="SourceUrl" type="url" maxlength="2000" placeholder="https://…" />
+    <label asp-for="Poster">Announcement or poster (optional)</label><input asp-for="Poster" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="poster-hint" data-poster-input />
+    <p class="caption" id="poster-hint">JPEG, PNG or WebP, up to 5 MB. We optimize it for display. Keep the important details in the readable fields above too.</p>
+    <img class="post-preview" src="@(string.IsNullOrEmpty(Model.CurrentPosterPath) ? null : Model.CurrentPosterPath)" alt="Announcement preview" hidden="@string.IsNullOrEmpty(Model.CurrentPosterPath)" data-poster-preview />
+    @if (!string.IsNullOrEmpty(Model.CurrentPosterPath)) { <label class="checkbox-row"><input asp-for="RemovePoster" /><span>Remove the current poster</span></label> }
+    <p class="caption">Your published name and Slack contact appear as the creator. Arrange the details together; register with the organiser separately when required.</p>
+    <button class="button">@(Model.Revision == 0 ? "Publish plan" : "Save changes")</button>
+</form></div></div></section>

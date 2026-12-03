@@ -13,6 +13,12 @@ public sealed class EventFlowService(IEventFlowStore store, EventFlowSettings se
         if (item is null || !item.IsPublished) return InterestChangeResult.Invalid("This event is unavailable.");
         if (interested)
         {
+            if (item.CreatorId == actorId) return InterestChangeResult.Invalid("You're already the organiser of this plan.");
+            if (item.CreatorId is { } creatorId)
+            {
+                var creator = await store.GetUserAsync(creatorId, ct);
+                if (creator is null || !creator.IsPublished || creator.IsDisabled) return InterestChangeResult.Invalid("This plan is unavailable.");
+            }
             if (!user.IsPublished || settings.ProfileUrl(user.SlackMemberId) is null)
                 return InterestChangeResult.Invalid("Save and publish your name and Slack contact before joining an event.");
             if (item.IsCancelled || item.StartsAt <= clock.GetUtcNow() || item.EndsAt <= clock.GetUtcNow() || item.OutcomeConfirmedEndedAt <= clock.GetUtcNow())
@@ -28,7 +34,15 @@ public sealed class EventFlowService(IEventFlowStore store, EventFlowSettings se
         var item = await store.GetEventAsync(eventId, ct);
         if (actor is null || actor.IsDisabled || actorId == personId || item is null || !item.IsPublished ||
             item.IsCancelled || FeedbackService.HasEnded(item, clock.GetUtcNow())) return null;
-        var person = (await store.InterestedPeopleAsync(eventId, ct)).FirstOrDefault(p => p.Id == personId);
+        PublicProfile? person;
+        if (item.CreatorId is { } creatorId)
+        {
+            var creator = await store.GetUserAsync(creatorId, ct);
+            if (creator is null || !creator.IsPublished || creator.IsDisabled) return null;
+            person = creatorId == personId ? new(creator.Id, creator.DisplayName, creator.SlackMemberId)
+                : (await store.InterestedPeopleAsync(eventId, ct)).FirstOrDefault(p => p.Id == personId);
+        }
+        else person = (await store.InterestedPeopleAsync(eventId, ct)).FirstOrDefault(p => p.Id == personId);
         var url = person is null ? null : settings.ProfileUrl(person.SlackMemberId);
         if (url is null) return null;
         await store.RecordUsageAsync(actorId, eventId, "contact_attempt", clock.GetUtcNow(), ct);

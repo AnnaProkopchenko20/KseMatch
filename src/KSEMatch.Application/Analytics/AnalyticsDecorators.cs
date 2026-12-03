@@ -62,3 +62,21 @@ public sealed class AnalyticsFeedbackService(IFeedbackService inner, IProductAna
         => inner.SetPromptAsync(actorId, eventId, dismiss, ct);
     public Task<IReadOnlyList<CommunityEvent>> PendingAsync(Guid actorId, CancellationToken ct = default) => inner.PendingAsync(actorId, ct);
 }
+
+public sealed class AnalyticsCommunityPostService(ICommunityPostService inner, IProductAnalytics analytics, TimeProvider clock) : ICommunityPostService
+{
+    public async Task<PostResult> SaveAsync(Guid actorId, Guid postId, PostInput input, Stream? poster, CancellationToken ct = default)
+    {
+        var result = await inner.SaveAsync(actorId, postId, input, poster, ct);
+        if (result.Success && result.Changed)
+            analytics.TryCapture(new(input.ExpectedRevision == 0 ? ProductEvent.PostPublished : ProductEvent.PostUpdated, actorId, clock.GetUtcNow(), postId));
+        return result;
+    }
+    public async Task<PostResult> ActAsync(Guid actorId, Guid postId, PostAction action, int revision, CancellationToken ct = default)
+    {
+        var result = await inner.ActAsync(actorId, postId, action, revision, ct);
+        if (result.Success && result.Changed)
+            analytics.TryCapture(new(action == PostAction.Cancel ? ProductEvent.PostCancelled : ProductEvent.PostFinished, actorId, clock.GetUtcNow(), postId));
+        return result;
+    }
+}

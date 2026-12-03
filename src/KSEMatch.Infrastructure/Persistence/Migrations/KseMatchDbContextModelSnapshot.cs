@@ -29,6 +29,12 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(8000)
@@ -56,6 +62,9 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("OutcomeConfirmedEndedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
                     b.Property<string>("SourceUrl")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -69,7 +78,12 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatorId");
 
                     b.HasIndex("IsPublished", "StartsAt");
 
@@ -165,6 +179,34 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                     b.HasIndex("EventId", "IsActive");
 
                     b.ToTable("Interests", "ksematch");
+                });
+
+            modelBuilder.Entity("KSEMatch.Application.Models.EventPoster", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer");
+
+                    b.HasKey("EventId");
+
+                    b.ToTable("EventPosters", "ksematch", t =>
+                        {
+                            t.HasCheckConstraint("poster_storage_limit", "octet_length(\"Content\") <= 2097152 AND \"ContentType\" = 'image/webp'");
+                        });
                 });
 
             modelBuilder.Entity("KSEMatch.Application.Models.FeedbackPromptState", b =>
@@ -263,6 +305,9 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<int>("TourVersion")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("GoogleIssuer", "GoogleSubject")
@@ -309,6 +354,14 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                     b.ToTable("DataProtectionKeys", "ksematch");
                 });
 
+            modelBuilder.Entity("KSEMatch.Application.Models.CommunityEvent", b =>
+                {
+                    b.HasOne("KSEMatch.Application.Models.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CreatorId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
             modelBuilder.Entity("KSEMatch.Application.Models.EventCheckIn", b =>
                 {
                     b.HasOne("KSEMatch.Application.Models.CommunityEvent", null)
@@ -335,6 +388,15 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                     b.HasOne("KSEMatch.Application.Models.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KSEMatch.Application.Models.EventPoster", b =>
+                {
+                    b.HasOne("KSEMatch.Application.Models.CommunityEvent", null)
+                        .WithOne()
+                        .HasForeignKey("KSEMatch.Application.Models.EventPoster", "EventId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

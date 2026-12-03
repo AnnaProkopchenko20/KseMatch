@@ -1,0 +1,23 @@
+@page "/events/mine"
+@model KSEMatch.Web.Pages.Events.MineModel
+@{ ViewData["Title"] = "My posts"; }
+<section class="flow-section"><div class="container">
+<div class="flow-heading"><div><p class="eyebrow">YOUR PLANS</p><h1>My posts</h1><p>Edit upcoming plans, cancel when plans change, or mark a flexible meetup finished.</p></div><a class="button" href="/events/new">Post a plan</a></div>
+<a class="back-link" asp-page="/Events/Index">Back to events</a>
+@if (TempData["Notice"] is string notice) { <p class="notice" role="status">@notice</p> }
+@if (Model.Error is not null) { <p class="notice validation-message" role="alert">@Model.Error</p> }
+@if (Model.Posts.Count == 0) { <div class="empty-card"><h2>What would you like company for?</h2><p>Post your first plan and invite other KSE members to express interest.</p></div> }
+<div class="event-grid">
+@foreach (var item in Model.Posts)
+{
+    <article class="flow-card"><span class="tag">@(item.IsCancelled ? "Cancelled" : Model.Closed(item) ? "Finished" : !Model.CanEdit(item) ? "Already started" : "Open to interest")</span><h2>@item.Title</h2><p>@(item.StartsAt is null ? "Time: decide together" : EventDisplay.When(item.StartsAt))</p>
+    <div class="button-row"><a class="button button-secondary" asp-page="/Events/Details" asp-route-id="@item.Id">View plan</a>
+    @if (Model.CanEdit(item)) { <a class="button button-secondary" asp-page="/Events/Edit" asp-route-id="@item.Id">Edit</a> }
+    @if (!Model.Closed(item))
+    {
+        <form method="post" asp-page-handler="Cancel"><input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="revision" value="@item.Revision" /><button class="button button-secondary">Cancel plan</button></form>
+        @if (Model.CanFinish(item)) { <form method="post" asp-page-handler="Finish"><input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="revision" value="@item.Revision" /><button class="button">Mark finished</button></form> }
+    }
+    </div></article>
+}
+</div></div></section>

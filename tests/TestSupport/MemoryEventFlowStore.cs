@@ -11,6 +11,7 @@ public sealed class MemoryEventFlowStore : IEventFlowStore
     public Dictionary<(Guid, Guid), EventInterest> Interests { get; } = [];
     public Dictionary<(Guid, Guid), EventCheckIn> CheckIns { get; } = [];
     public List<UsageEvent> Usage { get; } = [];
+    public Dictionary<Guid, DateTimeOffset> AnalyticsDeletionRequests { get; } = [];
     public bool Unavailable { get; set; }
     private void CheckAvailable() { if (Unavailable) throw new TestDatabaseException(); }
     public Task<UserAccount> GetOrCreateUserAsync(string issuer, string subject, DateTimeOffset now, CancellationToken ct = default)
@@ -30,7 +31,12 @@ public sealed class MemoryEventFlowStore : IEventFlowStore
     }
     public Task RevokeSessionsAsync(Guid id, CancellationToken ct = default) { Users[id].SessionVersion++; return Task.CompletedTask; }
     public Task DeleteUserAsync(Guid id, CancellationToken ct = default)
+        => DeleteUserWithAnalyticsCleanupAsync(id, DateTimeOffset.UtcNow, ct);
+
+    public Task DeleteUserWithAnalyticsCleanupAsync(Guid id, DateTimeOffset now, CancellationToken ct = default)
     {
+        CheckAvailable();
+        if (Users.ContainsKey(id)) AnalyticsDeletionRequests.TryAdd(id, now);
         Users.Remove(id);
         foreach (var key in Interests.Keys.Where(k => k.Item1 == id).ToArray()) Interests.Remove(key);
         foreach (var key in CheckIns.Keys.Where(k => k.Item1 == id).ToArray()) CheckIns.Remove(key);
@@ -49,12 +55,13 @@ public sealed class MemoryEventFlowStore : IEventFlowStore
             .Select(x => new PublicProfile(x.Id, x.DisplayName, x.SlackMemberId)).ToArray());
     public Task<bool> HasInterestAsync(Guid user, Guid item, bool activeOnly, CancellationToken ct = default) =>
         Task.FromResult(Interests.TryGetValue((user, item), out var interest) && (!activeOnly || interest.IsActive));
-    public async Task SetInterestAsync(Guid user, Guid item, bool active, DateTimeOffset now, CancellationToken ct = default)
+    public async Task<bool> SetInterestAsync(Guid user, Guid item, bool active, DateTimeOffset now, CancellationToken ct = default)
     {
         var previous = Interests.GetValueOrDefault((user, item));
-        if (previous?.IsActive == active || (previous is null && !active)) return;
+        if (previous?.IsActive == active || (previous is null && !active)) return false;
         Interests[(user, item)] = new() { UserId = user, EventId = item, IsActive = active, JoinedAt = previous?.JoinedAt ?? now };
         await RecordUsageAsync(user, item, active ? "interest_joined" : "interest_withdrawn", now, ct);
+        return true;
     }
     public Task RecordUsageAsync(Guid user, Guid? item, string action, DateTimeOffset now, CancellationToken ct = default)
     {

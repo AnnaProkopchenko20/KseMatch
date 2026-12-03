@@ -15,6 +15,7 @@ using KSEMatch.Application.Settings;
 using KSEMatch.Infrastructure.Persistence;
 using System.Security.Cryptography.X509Certificates;
 using Npgsql;
+using KSEMatch.Application.Analytics;
 
 namespace KSEMatch.Infrastructure;
 
@@ -41,6 +42,12 @@ public static class DependencyInjection
         services.AddScoped(sp => new EventFlowService(sp.GetRequiredService<IEventFlowStore>(),
             sp.GetRequiredService<EventFlowSettings>(), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped(sp => new CheckInService(sp.GetRequiredService<IEventFlowStore>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<IEventFlowService>(sp => new AnalyticsEventFlowService(sp.GetRequiredService<EventFlowService>(),
+            sp.GetRequiredService<IProductAnalytics>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<IProfileService>(sp => new AnalyticsProfileService(sp.GetRequiredService<ProfileService>(),
+            sp.GetRequiredService<IProductAnalytics>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<ICheckInService>(sp => new AnalyticsCheckInService(sp.GetRequiredService<CheckInService>(),
+            sp.GetRequiredService<IProductAnalytics>(), sp.GetRequiredService<TimeProvider>()));
         if (database.IsConfigured) services.AddHostedService<KeyRingValidationService>();
         var protection = services.AddDataProtection().SetApplicationName("KSEMatch:" + environment.EnvironmentName);
         if (database.IsConfigured)

@@ -3,7 +3,7 @@ using KSEMatch.Application.Settings;
 
 namespace KSEMatch.Application.Services.Implementation;
 
-public sealed class ProfileService(IEventFlowStore store, EventFlowSettings settings, TimeProvider clock)
+public sealed class ProfileService(IEventFlowStore store, EventFlowSettings settings, TimeProvider clock) : IProfileService
 {
     public async Task<FlowResult> SaveAsync(Guid actorId, ProfileInput input, CancellationToken ct = default)
     {

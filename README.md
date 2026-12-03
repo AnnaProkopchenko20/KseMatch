@@ -11,6 +11,8 @@ A small MGMT303 student project: verified KSE Google sign-in, optional community
 - [Acceptance checks](docs/BASIC_EVENT_FLOW_TESTING.md): automated/manual tests and release gates.
 - [Verification status](docs/VERIFICATION.md): what has actually been checked and what remains unverified.
 - [Supplied event sources](docs/EVENT_SOURCES.md): source announcements with incomplete details allowed, without invented schedules.
+- [PostHog setup and release](docs/POSTHOG_SETUP.md): optional backend analytics, migration, dashboard and external deletion runbook.
+- [Feedback improvement plan](docs/FEEDBACK_IMPLEMENTATION_PLAN.md): proposed post-event prompts and outcome/experience form; not implemented yet.
 
 ## Structure
 
@@ -55,6 +57,10 @@ Use colons for user-secrets keys, double underscores for environment variables.
 | DataProtection__PrivateKeyPemBase64 | Password-encrypted private-key PEM encoded as base64; required with DB |
 | DataProtection__CertificatePassword | Encrypted private-key password; store separately from source |
 | EventFlow__SlackWorkspaceUrl | Actual HTTPS workspace origin, not an app.slack.com/client path |
+| Analytics__Enabled | false by default; enable explicit server-side PostHog events |
+| PostHog__ProjectToken | PostHog project ingestion token, not a personal API key |
+| PostHog__HostUrl | https://eu.i.posthog.com by default; match the project's region |
+| Analytics__TestUserIds__0 | Optional internal tester account UUID to exclude from pilot results |
 | PORT | Render's optional HTTP listening port |
 
 All verified users in the configured KSE email and Workspace domains are eligible. There is no teammate invitation list or automatic admin role. Account eligibility demonstrates Google account control, not current enrolment or trustworthy behaviour.
@@ -70,13 +76,15 @@ All verified users in the configured KSE email and Workspace domains are eligibl
 - Normal sessions have a fixed 12-hour maximum; optional remembered cookies last seven days. There is no sliding renewal. Persisted, certificate-protected keys preserve sessions and unchanged forms across restarts. Sign out all devices increments a checked session version; deletion removes the account and associated personal records.
 - The stored key ring and protecting certificate are distinct secrets. Keep separate certificates for development and production; keep the production environment name stable. The initial migration from ephemeral keys signs users out once.
 - Essential cookies are Secure, HttpOnly and host-only. Forms require antiforgery tokens; no Google refresh token or localStorage token is used. Revoking access at Google does not instantly invalidate an existing app cookie.
-- No third-party analytics scripts. Minimal linked usage records support aggregate SQL reports. These records are pseudonymous personal data, not anonymous visitors. There is no anonymous acquisition tracking.
+- No third-party analytics scripts. Optional server-side PostHog capture measures explicit sign-in, discovery and business actions, with no raw identity/contact values or request enrichment. Minimal linked PostgreSQL usage records remain authoritative for SQL reports. These records are pseudonymous personal data, not anonymous visitors. There is no anonymous acquisition tracking.
 - Database failures do not produce success confirmations or a misleading empty list. /healthz bypasses database/session lookups and remains a process-liveness probe.
-- Account deletion cascades interests, check-ins and linked usage. Trial-end purge/backup expiry is a documented maintainer task, not an implemented scheduler. Update privacy/retention commitments if operating beyond this assignment.
+- Account deletion cascades interests, check-ins and linked usage, and atomically retains a minimal external analytics cleanup request. A maintainer verifies PostHog removal separately, then removes that request. Trial-end purge/backup expiry remains a documented maintainer task, not an implemented scheduler. See POSTHOG_SETUP.md before enabling analytics.
 
 ## Database migrations and events
 
 For a new database, apply 01-schema.sql and 02-runtime-role.sql, then optionally 03-events-from-forms.sql; see NEON_SETUP.md. For an existing initial database, apply 05-optional-event-details.sql before the updated population script. The runtime role cannot edit Events or alter schema. Published events may have unknown times, venue, description, link or image. Unknown details are displayed honestly; people can express interest and use Slack before the schedule is complete. Do not invent dates or attendees.
+
+Before deploying the PostHog-ready code to an existing database, apply scripts/database/07-analytics-cleanup.sql as owner, even if tracking remains disabled. Account deletion now keeps a durable external cleanup request. See docs/POSTHOG_SETUP.md for registration, activation and the maintainer cleanup runbook.
 
 To regenerate migration SQL after an intentional model change:
 

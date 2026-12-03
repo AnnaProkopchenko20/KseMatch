@@ -29,11 +29,11 @@
         {
             <li><a asp-page="/People/Details" asp-route-id="@person.Id" asp-route-eventId="@Model.Event.Id">@person.DisplayName</a>
             @if (person.Id == Model.CurrentUserId) { <span class="tag">You</span> }
-            else if (Model.CanJoin || Model.Interested) { <form method="post" asp-page-handler="Contact"><input type="hidden" name="personId" value="@person.Id" /><button class="button button-small button-secondary">Open Slack</button></form> }
+            else if (Model.CanContact) { <form method="post" asp-page-handler="Contact"><input type="hidden" name="personId" value="@person.Id" /><button class="button button-small button-secondary">Open Slack</button></form> }
             </li>
         }
         </ul>
         <p class="caption">Slack contacts are provided by members. A contact click does not send a message.</p>
-        @if (Model.CanCheckIn) { <a class="text-link" asp-page="/Events/CheckIn" asp-route-id="@Model.Event.Id">Report contact or meetup outcome →</a> }
+        @if (Model.CanCheckIn) { <a class="text-link" asp-page="/Events/CheckIn" asp-route-id="@Model.Event.Id">@(Model.FeedbackOpen ? "Give or update feedback" : "Update plans") →</a> }
     </aside></div>
 </div></section>

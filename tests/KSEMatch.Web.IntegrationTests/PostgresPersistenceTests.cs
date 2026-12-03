@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using KSEMatch.Application.Services.Implementation;
 
 namespace KSEMatch.Web.IntegrationTests;
 
@@ -73,6 +74,39 @@ public sealed class PostgresPersistenceTests
             Assert.True(await store.HasInterestAsync(user.Id, startOnly.Id, true));
             Assert.False(await store.HasInterestAsync(user.Id, pastStartOnly.Id, true));
             Assert.Single(await db.UsageEvents.Where(x => x.EventId == undated.Id && x.Action == "interest_joined").ToListAsync());
+
+            // Final feedback uses atomic revisions, including the legacy partial response.
+            item.StartsAt = now.AddHours(-3); item.EndsAt = now.AddHours(-1); await db.SaveChangesAsync();
+            var feedbackWrites = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+            {
+                await using var competing = new KseMatchDbContext(options);
+                return await new FeedbackService(new PostgresEventFlowStore(competing), TimeProvider.System).SaveAsync(user.Id, item.Id,
+                    new(false, null, null, AttendanceOutcome.DidNotAttend, null, 1, "Private feedback", 0, Guid.NewGuid()));
+            }));
+            Assert.Single(feedbackWrites, r => r.Changed);
+            Assert.Equal(7, feedbackWrites.Count(r => !r.Success));
+            Assert.Single(await db.UsageEvents.Where(x => x.UserId == user.Id && x.Action == "feedback_submitted").ToListAsync());
+            var final = (await store.GetCheckInAsync(user.Id, item.Id))!;
+            Assert.Equal(1, final.FeedbackRevision);
+            var feedbackService = new FeedbackService(store, TimeProvider.System);
+            Assert.False((await feedbackService.SaveAsync(user.Id, item.Id,
+                new(false, null, null, AttendanceOutcome.DidNotAttend, null, 1, "Private feedback", 0, final.LastFeedbackRequestId!.Value))).Changed);
+            Assert.False(await store.SaveCheckInAsync(new() { UserId = user.Id, EventId = item.Id, Contacted = false, UpdatedAt = now }));
+
+            var contactOnly = await store.GetOrCreateUserAsync("https://accounts.google.com", "contact-only-test", now);
+            await store.RecordUsageAsync(contactOnly.Id, item.Id, "contact_attempt", now);
+            Assert.Single(await store.PendingFeedbackAsync(contactOnly.Id, now));
+            await store.SaveFeedbackPromptAsync(new() { UserId = contactOnly.Id, EventId = item.Id, SnoozedUntil = now.AddHours(24) });
+            Assert.Empty(await store.PendingFeedbackAsync(contactOnly.Id, now));
+            Assert.Single(await store.PendingFeedbackAsync(contactOnly.Id, now.AddHours(24)));
+            Assert.True((await feedbackService.SaveAsync(contactOnly.Id, item.Id,
+                new(false, null, null, AttendanceOutcome.AttendedAlone, null, null, null, 0, Guid.NewGuid()))).Success);
+            Assert.False(await store.HasInterestAsync(contactOnly.Id, item.Id, false));
+            await store.DeleteUserAsync(contactOnly.Id);
+            Assert.Empty(await db.FeedbackPromptStates.ToListAsync());
+            Assert.Null(await store.GetCheckInAsync(contactOnly.Id, item.Id));
+            // This disposable account never sent external analytics; close its test cleanup request.
+            await db.AnalyticsDeletionRequests.Where(x => x.UserId == contactOnly.Id).ExecuteDeleteAsync();
 
             using var rsa = RSA.Create(2048);
             var certificateRequest = new CertificateRequest("CN=Postgres test only", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);

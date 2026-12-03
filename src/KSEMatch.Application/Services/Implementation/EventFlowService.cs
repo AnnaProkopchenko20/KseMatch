@@ -15,7 +15,7 @@ public sealed class EventFlowService(IEventFlowStore store, EventFlowSettings se
         {
             if (!user.IsPublished || settings.ProfileUrl(user.SlackMemberId) is null)
                 return InterestChangeResult.Invalid("Save and publish your name and Slack contact before joining an event.");
-            if (item.IsCancelled || item.StartsAt <= clock.GetUtcNow() || item.EndsAt <= clock.GetUtcNow())
+            if (item.IsCancelled || item.StartsAt <= clock.GetUtcNow() || item.EndsAt <= clock.GetUtcNow() || item.OutcomeConfirmedEndedAt <= clock.GetUtcNow())
                 return InterestChangeResult.Invalid("This event is cancelled or has already started.");
         }
         var changed = await store.SetInterestAsync(actorId, eventId, interested, clock.GetUtcNow(), ct);
@@ -27,7 +27,7 @@ public sealed class EventFlowService(IEventFlowStore store, EventFlowSettings se
         var actor = await store.GetUserAsync(actorId, ct);
         var item = await store.GetEventAsync(eventId, ct);
         if (actor is null || actor.IsDisabled || actorId == personId || item is null || !item.IsPublished ||
-            item.IsCancelled || item.EndsAt <= clock.GetUtcNow()) return null;
+            item.IsCancelled || FeedbackService.HasEnded(item, clock.GetUtcNow())) return null;
         var person = (await store.InterestedPeopleAsync(eventId, ct)).FirstOrDefault(p => p.Id == personId);
         var url = person is null ? null : settings.ProfileUrl(person.SlackMemberId);
         if (url is null) return null;

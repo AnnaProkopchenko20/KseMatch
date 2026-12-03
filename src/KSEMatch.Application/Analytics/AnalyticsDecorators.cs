@@ -45,3 +45,20 @@ public sealed class AnalyticsCheckInService(ICheckInService inner, IProductAnaly
         return result;
     }
 }
+
+public sealed class AnalyticsFeedbackService(IFeedbackService inner, IProductAnalytics analytics, TimeProvider clock) : IFeedbackService
+{
+    public async Task<FeedbackResult> SaveAsync(Guid actorId, Guid eventId, FeedbackInput input, CancellationToken ct = default)
+    {
+        var result = await inner.SaveAsync(actorId, eventId, input, ct);
+        if (result.Success && result.Changed && input.AttendanceOutcome is { } outcome && input.Contacted is { } contacted)
+            analytics.TryCapture(new(ProductEvent.FeedbackSubmitted, actorId, clock.GetUtcNow(), eventId,
+                Feedback: new(outcome, contacted, contacted ? input.Agreed : null,
+                    outcome == AttendanceOutcome.WithKseMatchCompany ? input.ExperienceRating : null,
+                    input.HelpfulnessRating, result.Revision, result.IsUpdate)));
+        return result;
+    }
+    public Task<FlowResult> SetPromptAsync(Guid actorId, Guid eventId, bool dismiss, CancellationToken ct = default)
+        => inner.SetPromptAsync(actorId, eventId, dismiss, ct);
+    public Task<IReadOnlyList<CommunityEvent>> PendingAsync(Guid actorId, CancellationToken ct = default) => inner.PendingAsync(actorId, ct);
+}

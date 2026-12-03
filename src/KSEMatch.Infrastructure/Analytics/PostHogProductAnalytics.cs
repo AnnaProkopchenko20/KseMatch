@@ -47,6 +47,7 @@ public sealed class PostHogProductAnalytics(IPostHogClient client, IOptions<Anal
             ProductEvent.InterestWithdrawn => "interest_withdrawn",
             ProductEvent.ContactAttempt => "contact_attempt",
             ProductEvent.CheckInSaved => "checkin_saved",
+            ProductEvent.FeedbackSubmitted => "feedback_submitted",
             _ => throw new ArgumentOutOfRangeException(nameof(value))
         };
         Dictionary<string, object> properties = new()
@@ -55,7 +56,7 @@ public sealed class PostHogProductAnalytics(IPostHogClient client, IOptions<Anal
             ["schema_version"] = 1, ["$geoip_disable"] = true
         };
         if (value.Type is ProductEvent.EventOpened or ProductEvent.InterestJoined or ProductEvent.InterestWithdrawn or
-            ProductEvent.ContactAttempt or ProductEvent.CheckInSaved)
+            ProductEvent.ContactAttempt or ProductEvent.CheckInSaved or ProductEvent.FeedbackSubmitted)
             properties["event_id"] = value.EventId is { } id && id != Guid.Empty
                 ? id.ToString("D") : throw new ArgumentException("An event ID is required.");
         if (value.Type == ProductEvent.LoginSucceeded) properties["provider"] = "google";
@@ -67,6 +68,23 @@ public sealed class PostHogProductAnalytics(IPostHogClient client, IOptions<Anal
             if (answers.Agreed is { } agreed) properties["agreed"] = agreed;
             if (answers.AttendedTogether is { } attended) properties["attended_together"] = attended;
             if (answers.Helped is { } helped) properties["helped"] = helped;
+        }
+        if (value.Type == ProductEvent.FeedbackSubmitted && value.Feedback is { } feedback)
+        {
+            properties["attendance_outcome"] = feedback.Outcome switch
+            {
+                Application.Models.AttendanceOutcome.DidNotAttend => "did_not_attend",
+                Application.Models.AttendanceOutcome.AttendedAlone => "attended_alone",
+                Application.Models.AttendanceOutcome.WithKseMatchCompany => "with_ksematch_company",
+                Application.Models.AttendanceOutcome.WithOtherCompany => "with_other_company",
+                _ => throw new ArgumentOutOfRangeException(nameof(value))
+            };
+            properties["contacted"] = feedback.Contacted;
+            if (feedback.Agreed is { } agreed) properties["agreed"] = agreed;
+            if (feedback.ExperienceRating is { } experience) properties["experience_rating"] = experience;
+            if (feedback.HelpfulnessRating is { } helpfulness) properties["helpfulness_rating"] = helpfulness;
+            properties["feedback_revision"] = feedback.Revision;
+            properties["is_update"] = feedback.IsUpdate;
         }
         return (name, properties);
     }
@@ -84,7 +102,8 @@ public sealed class PostHogProductAnalytics(IPostHogClient client, IOptions<Anal
     private static readonly HashSet<string> AllowedProperties = new(StringComparer.Ordinal)
     {
         "environment", "is_test", "schema_version", "event_id", "provider", "list", "published",
-        "contacted", "agreed", "attended_together", "helped", "$geoip_disable", "$lib", "$lib_version"
+        "contacted", "agreed", "attended_together", "helped", "$geoip_disable", "$lib", "$lib_version",
+        "attendance_outcome", "experience_rating", "helpfulness_rating", "feedback_revision", "is_update"
     };
 }
 

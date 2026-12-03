@@ -1,6 +1,6 @@
 # PostHog setup and release
 
-The backend integration is implemented, disabled by default. Account/project registration and live deployment are still owner steps. The improved feedback form is a separate proposed change in [FEEDBACK_IMPLEMENTATION_PLAN.md](FEEDBACK_IMPLEMENTATION_PLAN.md).
+The backend integration is implemented, disabled by default. Account/project registration and live deployment are still owner steps. The improved feedback form is also implemented locally; see [FEEDBACK_RELEASE.md](FEEDBACK_RELEASE.md) for its separate migration and deployment steps.
 
 ## 1. Apply the database change before deploying this code
 

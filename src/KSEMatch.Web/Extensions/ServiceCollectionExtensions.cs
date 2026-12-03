@@ -4,6 +4,11 @@ using KSEMatch.Application.Settings;
 using KSEMatch.Infrastructure.Configuration;
 using KSEMatch.Web.Configuration;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Http.Features;
+using KSEMatch.Infrastructure.Authentication;
+using KSEMatch.Web.Middleware;
+using System.Security.Claims;
+using System.Threading.RateLimiting;
 
 namespace KSEMatch.Web.Extensions;
 
@@ -32,6 +37,36 @@ public static class ServiceCollectionExtensions
             }).ValidateOnStart();
         services.AddSingleton<IValidateOptions<SiteOptions>, SiteOptionsValidator>();
         services.AddRazorPages();
+        services.Configure<FormOptions>(options =>
+        {
+            options.ValueCountLimit = 16;
+            options.KeyLengthLimit = 128;
+            options.ValueLengthLimit = 4096;
+            options.MultipartBodyLengthLimit = RequestProtectionOptions.MaximumBodyBytes;
+        });
+        services.AddOptions<RequestProtectionOptions>().BindConfiguration("RequestProtection")
+            .Validate(o => o.ConcurrentRequests is > 0 and <= 100 && o.TotalRequestsPerMinute > 0 &&
+                o.SignInStartsPerMinute > 0 && o.ReadsPerUserPerMinute > 0 && o.WritesPerUserPerMinute > 0,
+                "Request protection limits must be positive and concurrency must not exceed 100.").ValidateOnStart();
+        services.AddSingleton<RequestAdmissionLimits>();
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            {
+                if (context.User.Identity?.IsAuthenticated != true || RequestAdmissionLimits.IsErrorReexecution(context))
+                    return RateLimitPartition.GetNoLimiter("anonymous-or-error");
+                var user = context.User.FindFirstValue(AuthenticationDefaults.UserIdClaim) ?? context.User.FindFirstValue("sub") ?? "unknown";
+                var write = !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method);
+                var limits = context.RequestServices.GetRequiredService<IOptions<RequestProtectionOptions>>().Value;
+                return RateLimitPartition.GetFixedWindowLimiter(user + (write ? ":write" : ":read"), _ => new()
+                {
+                    PermitLimit = write ? limits.WritesPerUserPerMinute : limits.ReadsPerUserPerMinute,
+                    Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true
+                });
+            });
+            options.OnRejected = (rejected, _) => new ValueTask(RequestAdmissionLimits.RejectAsync(rejected.HttpContext, rejected.Lease));
+        });
         services.AddAntiforgery(options =>
         {
             options.Cookie.Name = "__Host-KSEMatch.Antiforgery";

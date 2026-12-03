@@ -11,9 +11,9 @@ public sealed partial class EventFlowSettings
         uri.Host is not "app.slack.com" && uri.IsDefaultPort && uri.AbsolutePath == "/" &&
         string.IsNullOrEmpty(uri.UserInfo + uri.Query + uri.Fragment);
 
-    public static bool ValidMemberId(string value) => MemberIdPattern().IsMatch(value);
+    public static bool ValidMemberId(string? value) => value is not null && MemberIdPattern().IsMatch(value);
 
-    public string? ProfileUrl(string memberId)
+    public string? ProfileUrl(string? memberId)
     {
         if (!SlackConfigured || !ValidMemberId(memberId)) return null;
         var origin = new Uri(SlackWorkspaceUrl).GetLeftPart(UriPartial.Authority);

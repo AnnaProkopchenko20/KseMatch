@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KSEMatch.Infrastructure.Persistence;
 
-public sealed class PostgresEventFlowStore(KseMatchDbContext db) : IEventFlowStore
+public sealed partial class PostgresEventFlowStore(KseMatchDbContext db) : IEventFlowStore
 {
     public async Task<UserAccount> GetOrCreateUserAsync(string issuer, string subject, DateTimeOffset now, CancellationToken ct = default)
     {
@@ -53,8 +53,8 @@ public sealed class PostgresEventFlowStore(KseMatchDbContext db) : IEventFlowSto
 
     public async Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default) =>
         await db.Events.AsNoTracking().Where(e => e.IsPublished && (past
-                ? (e.EndsAt ?? e.StartsAt) <= now
-                : (e.EndsAt ?? e.StartsAt) == null || (e.EndsAt ?? e.StartsAt) > now))
+                ? (e.OutcomeConfirmedEndedAt ?? e.EndsAt ?? e.StartsAt) <= now
+                : (e.OutcomeConfirmedEndedAt ?? e.EndsAt ?? e.StartsAt) == null || (e.OutcomeConfirmedEndedAt ?? e.EndsAt ?? e.StartsAt) > now))
             .OrderBy(e => e.StartsAt == null).ThenBy(e => e.StartsAt).ThenBy(e => e.Title).Select(e => new EventSummary(e,
                 db.Interests.Count(i => i.EventId == e.Id && i.IsActive && db.Users.Any(u => u.Id == i.UserId && u.IsPublished && !u.IsDisabled)),
                 db.Interests.Any(i => i.UserId == userId && i.EventId == e.Id && i.IsActive)))
@@ -85,6 +85,7 @@ public sealed class PostgresEventFlowStore(KseMatchDbContext db) : IEventFlowSto
                 WHERE e."Id" = {eventId} AND e."IsPublished" AND NOT e."IsCancelled"
                   AND (e."StartsAt" IS NULL OR e."StartsAt" > {now})
                   AND (e."EndsAt" IS NULL OR e."EndsAt" > {now})
+                  AND (e."OutcomeConfirmedEndedAt" IS NULL OR e."OutcomeConfirmedEndedAt" > {now})
                   AND u."Id" = {userId} AND u."IsPublished" AND NOT u."IsDisabled"
                 ON CONFLICT ("UserId", "EventId") DO UPDATE SET "IsActive" = true
                 WHERE NOT "Interests"."IsActive"
@@ -108,16 +109,18 @@ public sealed class PostgresEventFlowStore(KseMatchDbContext db) : IEventFlowSto
     public Task<EventCheckIn?> GetCheckInAsync(Guid userId, Guid eventId, CancellationToken ct = default) =>
         db.CheckIns.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId && x.EventId == eventId, ct);
 
-    public async Task SaveCheckInAsync(EventCheckIn value, CancellationToken ct = default)
+    public async Task<bool> SaveCheckInAsync(EventCheckIn value, CancellationToken ct = default)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        var changed = await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO ksematch."CheckIns" ("UserId", "EventId", "Contacted", "FirstContactDate", "Agreed", "AttendedTogether", "Helped", "UpdatedAt")
             VALUES ({value.UserId}, {value.EventId}, {value.Contacted}, {value.FirstContactDate}, {value.Agreed}, {value.AttendedTogether}, {value.Helped}, {value.UpdatedAt})
             ON CONFLICT ("UserId", "EventId") DO UPDATE SET "Contacted" = EXCLUDED."Contacted", "FirstContactDate" = EXCLUDED."FirstContactDate",
             "Agreed" = EXCLUDED."Agreed", "AttendedTogether" = EXCLUDED."AttendedTogether", "Helped" = EXCLUDED."Helped", "UpdatedAt" = EXCLUDED."UpdatedAt"
+            WHERE "CheckIns"."FeedbackSubmittedAt" IS NULL
             """, ct);
-        await RecordUsageAsync(value.UserId, value.EventId, "checkin_saved", value.UpdatedAt, ct);
+        if (changed > 0) await RecordUsageAsync(value.UserId, value.EventId, "checkin_saved", value.UpdatedAt, ct);
         await transaction.CommitAsync(ct);
+        return changed > 0;
     }
 }

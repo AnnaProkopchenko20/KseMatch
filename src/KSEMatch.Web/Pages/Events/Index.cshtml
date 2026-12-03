@@ -11,6 +11,26 @@
         <a class="@(Model.Past ? "selected" : "")" asp-page="/Events/Index" asp-route-past="true" aria-current="@(Model.Past ? "page" : null)">Past events &amp; check-ins</a>
     </nav>
     @if (TempData["Notice"] is string notice) { <p class="notice" role="status">@notice</p> }
+    @if (Model.PendingFeedback.Count > 0)
+    {
+        <section class="feedback-reminders" aria-labelledby="feedback-heading">
+            <h2 id="feedback-heading">How did it go?</h2><p>Your experience helps us make finding company easier.</p>
+            <div class="feedback-prompt-grid">
+            @foreach (var item in Model.PendingFeedback.Take(Model.AllFeedback ? Model.PendingFeedback.Count : 3))
+            {
+                <article class="feedback-prompt"><h3>@item.Title</h3><p>Did you find company? Tell us what happened.</p>
+                    <a class="button" asp-page="/Events/CheckIn" asp-route-id="@item.Id">Give feedback</a>
+                    <div class="feedback-prompt-actions">
+                        <form method="post" asp-page-handler="Snooze" asp-route-past="@Model.Past" asp-route-allFeedback="@Model.AllFeedback"><input type="hidden" name="eventId" value="@item.Id" /><button class="button button-secondary button-small">Later (24 hours)</button></form>
+                        <form method="post" asp-page-handler="Dismiss" asp-route-past="@Model.Past" asp-route-allFeedback="@Model.AllFeedback"><input type="hidden" name="eventId" value="@item.Id" /><button class="button button-secondary button-small">Dismiss</button></form>
+                    </div>
+                </article>
+            }
+            </div>
+            @if (!Model.AllFeedback && Model.PendingFeedback.Count > 3)
+            { <a class="text-link" asp-page="/Events/Index" asp-route-past="@Model.Past" asp-route-allFeedback="true">See all @Model.PendingFeedback.Count pending feedback forms</a> }
+        </section>
+    }
     @if (Model.Events.Count == 0)
     { <div class="empty-card"><h2>@(Model.Past ? "No past events yet." : "No upcoming events yet.")</h2><p>The team is curating the event list. Check back soon.</p></div> }
     <div class="event-grid">

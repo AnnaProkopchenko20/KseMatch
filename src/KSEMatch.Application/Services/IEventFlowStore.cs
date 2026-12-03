@@ -19,5 +19,9 @@ public interface IEventFlowStore
     Task<bool> SetInterestAsync(Guid userId, Guid eventId, bool active, DateTimeOffset now, CancellationToken ct = default);
     Task RecordUsageAsync(Guid userId, Guid? eventId, string action, DateTimeOffset now, CancellationToken ct = default);
     Task<EventCheckIn?> GetCheckInAsync(Guid userId, Guid eventId, CancellationToken ct = default);
-    Task SaveCheckInAsync(EventCheckIn checkIn, CancellationToken ct = default);
+    Task<bool> SaveCheckInAsync(EventCheckIn checkIn, CancellationToken ct = default);
+    Task<bool> IsFeedbackParticipantAsync(Guid userId, Guid eventId, CancellationToken ct = default);
+    Task<IReadOnlyList<CommunityEvent>> PendingFeedbackAsync(Guid userId, DateTimeOffset now, CancellationToken ct = default);
+    Task<FeedbackWriteResult> SaveFeedbackAsync(EventCheckIn feedback, int expectedRevision, CancellationToken ct = default);
+    Task SaveFeedbackPromptAsync(FeedbackPromptState state, CancellationToken ct = default);
 }

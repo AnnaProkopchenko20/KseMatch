@@ -70,13 +70,23 @@ public sealed class PostHogTransportTests
         var analytics = scope.ServiceProvider.GetRequiredService<IProductAnalytics>();
         var at = new DateTimeOffset(2026, 12, 3, 12, 0, 0, TimeSpan.Zero);
         analytics.Capture(new(ProductEvent.CheckInSaved, actor, at, eventId, Answers: new(false, null, null, false)));
+        analytics.Capture(new(ProductEvent.FeedbackSubmitted, actor, at, eventId,
+            Feedback: new(Application.Models.AttendanceOutcome.AttendedAlone, false, null, null, 2, 1, false)));
         await host.Services.GetRequiredService<IPostHogClient>().FlushAsync();
         var sent = Assert.Single(handler.Requests);
         Assert.Equal("eu.i.posthog.com", sent.Uri.Host);
         Assert.DoesNotContain("private", sent.Body, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("192.0.2.1", sent.Body);
         using var json = JsonDocument.Parse(sent.Body);
-        var captured = Assert.Single(json.RootElement.GetProperty("batch").EnumerateArray());
+        var batch = json.RootElement.GetProperty("batch").EnumerateArray().ToArray();
+        Assert.Equal(2, batch.Length);
+        var captured = Assert.Single(batch, e => e.GetProperty("event").GetString() == "checkin_saved");
+        var final = Assert.Single(batch, e => e.GetProperty("event").GetString() == "feedback_submitted").GetProperty("properties");
+        Assert.Equal("attended_alone", final.GetProperty("attendance_outcome").GetString());
+        Assert.Equal(2, final.GetProperty("helpfulness_rating").GetInt32());
+        Assert.Equal(1, final.GetProperty("feedback_revision").GetInt32());
+        Assert.False(final.GetProperty("is_update").GetBoolean());
+        Assert.False(final.TryGetProperty("experience_rating", out _));
         Assert.Equal("checkin_saved", captured.GetProperty("event").GetString());
         var properties = captured.GetProperty("properties");
         // The SDK's wire format may place distinct_id in properties rather than

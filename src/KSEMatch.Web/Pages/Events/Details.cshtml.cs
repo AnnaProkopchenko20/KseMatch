@@ -1,5 +1,6 @@
 using KSEMatch.Application.Models;
 using KSEMatch.Application.Services;
+using KSEMatch.Application.Services.Implementation;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KSEMatch.Web.Pages.Events;
@@ -11,7 +12,9 @@ public sealed class DetailsModel : EventPageModel
     public bool Interested { get; private set; }
     public bool CanCheckIn { get; private set; }
     public Guid CurrentUserId => ActorId;
-    public bool CanJoin => !Event.IsCancelled && !(Event.StartsAt <= Clock.GetUtcNow()) && !(Event.EndsAt <= Clock.GetUtcNow());
+    public bool FeedbackOpen => FeedbackService.CanGiveFeedback(Event, Clock.GetUtcNow());
+    public bool CanContact => !Event.IsCancelled && !FeedbackService.HasEnded(Event, Clock.GetUtcNow());
+    public bool CanJoin => !Event.IsCancelled && !(Event.StartsAt <= Clock.GetUtcNow()) && !FeedbackService.HasEnded(Event, Clock.GetUtcNow());
     public string? Error { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken ct)
@@ -46,7 +49,7 @@ public sealed class DetailsModel : EventPageModel
         Event = item;
         People = await Store.InterestedPeopleAsync(id, ct);
         Interested = await Store.HasInterestAsync(ActorId, id, true, ct);
-        CanCheckIn = await Store.HasInterestAsync(ActorId, id, false, ct);
+        CanCheckIn = !item.IsCancelled && await Store.IsFeedbackParticipantAsync(ActorId, id, ct);
         return null;
     }
 }

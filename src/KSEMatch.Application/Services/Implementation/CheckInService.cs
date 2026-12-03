@@ -11,8 +11,8 @@ public sealed class CheckInService(IEventFlowStore store, TimeProvider clock) : 
         var user = await store.GetUserAsync(actorId, ct);
         var item = await store.GetEventAsync(eventId, ct);
         if (user is null || user.IsDisabled) return FlowResult.Invalid("Please sign in again.");
-        if (item is null || !item.IsPublished || !await store.HasInterestAsync(actorId, eventId, false, ct))
-            return FlowResult.Invalid("Check in for an event you previously joined.");
+        if (item is null || !item.IsPublished || !await store.IsFeedbackParticipantAsync(actorId, eventId, ct))
+            return FlowResult.Invalid("Check in for an event you joined or contacted someone about.");
         if (input.Contacted is null) return FlowResult.Invalid("Tell us whether you made or received contact.");
         if (input.Contacted == true)
         {
@@ -27,12 +27,12 @@ public sealed class CheckInService(IEventFlowStore store, TimeProvider clock) : 
             return FlowResult.Invalid("An agreement is required before reporting that you attended together.");
         if (input.AttendedTogether is not null && (item.EndsAt is null || item.EndsAt > clock.GetUtcNow()))
             return FlowResult.Invalid("Report attendance after the event has ended. You can save contact and agreement now.");
-        await store.SaveCheckInAsync(new EventCheckIn
+        var saved = await store.SaveCheckInAsync(new EventCheckIn
         {
             UserId = actorId, EventId = eventId, Contacted = input.Contacted.Value,
             FirstContactDate = input.FirstContactDate, Agreed = input.Agreed,
             AttendedTogether = input.AttendedTogether, Helped = input.Helped, UpdatedAt = clock.GetUtcNow()
         }, ct);
-        return FlowResult.Ok();
+        return saved ? FlowResult.Ok() : FlowResult.Invalid("Final feedback was already saved. Reload the feedback form to edit it.");
     }
 }

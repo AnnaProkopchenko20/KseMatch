@@ -77,6 +77,7 @@ public sealed class EventFlowServiceTests
     [InlineData("started")]
     [InlineData("draft-event")]
     [InlineData("ended-without-start")]
+    [InlineData("confirmed-ended")]
     public async Task JoiningRequiresEligibleUserAndUpcomingPublishedEvent(string condition)
     {
         switch (condition)
@@ -87,6 +88,7 @@ public sealed class EventFlowServiceTests
             case "started": item.StartsAt = now; break;
             case "draft-event": item.IsPublished = false; break;
             case "ended-without-start": item.StartsAt = null; item.EndsAt = now; break;
+            case "confirmed-ended": item.OutcomeConfirmedEndedAt = now; break;
         }
         Assert.False((await new EventFlowService(store, settings, Clock).SetInterestAsync(user.Id, item.Id, true)).Success);
         Assert.Empty(store.Interests); Assert.Empty(store.Usage);

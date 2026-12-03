@@ -2,7 +2,7 @@ using KSEMatch.Application.Models;
 
 namespace KSEMatch.Application.Services.Implementation;
 
-public sealed class CheckInService(IEventFlowStore store, TimeProvider clock)
+public sealed class CheckInService(IEventFlowStore store, TimeProvider clock) : ICheckInService
 {
     private static readonly TimeZoneInfo Kyiv = CommunityTime.Kyiv;
 

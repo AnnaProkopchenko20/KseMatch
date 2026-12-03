@@ -9,6 +9,8 @@
 **/appsettings.Local.json
 **/secrets.json
 artifacts/
+.dotnet-cli/
+.local-appdata/
 *.user
 *.suo
 *.pfx

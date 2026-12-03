@@ -211,6 +211,22 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                     b.ToTable("Users", "ksematch");
                 });
 
+            modelBuilder.Entity("KSEMatch.Infrastructure.Persistence.AnalyticsDeletionRequest", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("RequestedAt");
+
+                    b.ToTable("AnalyticsDeletionRequests", "ksematch");
+                });
+
             modelBuilder.Entity("KSEMatch.Infrastructure.Persistence.StoredProtectionKey", b =>
                 {
                     b.Property<int>("Id")

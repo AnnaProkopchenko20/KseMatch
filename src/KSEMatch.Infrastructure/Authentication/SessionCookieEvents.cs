@@ -6,11 +6,23 @@ using Microsoft.Extensions.Options;
 using KSEMatch.Infrastructure.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Security.Claims;
+using KSEMatch.Application.Analytics;
 
 namespace KSEMatch.Infrastructure.Authentication;
 
 public sealed class SessionCookieEvents(IAccountAccessService access) : CookieAuthenticationEvents
 {
+    public override Task SignedIn(CookieSignedInContext context)
+    {
+        if (Guid.TryParse(context.Principal?.FindFirstValue(AuthenticationDefaults.UserIdClaim), out var actorId))
+        {
+            var services = context.HttpContext.RequestServices;
+            services.GetRequiredService<IProductAnalytics>().TryCapture(new(ProductEvent.LoginSucceeded, actorId,
+                services.GetRequiredService<TimeProvider>().GetUtcNow()));
+        }
+        return Task.CompletedTask;
+    }
+
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
     {
         var rejected = access.Evaluate(GoogleIdentityMapper.Map(context.Principal)) != AccountAccessResult.Allowed;

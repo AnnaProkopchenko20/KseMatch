@@ -39,6 +39,7 @@ public static class WebApplicationExtensions
         }));
         app.UseRouting();
         app.UseMiddleware<RequestAdmissionMiddleware>();
+        if (app.Configuration.GetValue<bool>("Analytics:Enabled")) app.UseMiddleware<AnalyticsFlushMiddleware>();
         app.UseMiddleware<DatabaseUnavailableMiddleware>();
         app.UseAuthentication();
         app.UseRateLimiter();

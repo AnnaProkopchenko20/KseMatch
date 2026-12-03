@@ -34,7 +34,8 @@ public sealed class AccountModel : PageModel
     {
         if (!EventsAvailable || !Guid.TryParse(User.FindFirstValue(AuthenticationDefaults.UserIdClaim), out var id)) return BadRequest();
         if (confirmation != "DELETE") { Error = "Type DELETE to confirm account deletion."; return Page(); }
-        await HttpContext.RequestServices.GetRequiredService<IEventFlowStore>().DeleteUserAsync(id, ct);
+        await HttpContext.RequestServices.GetRequiredService<IEventFlowStore>().DeleteUserWithAnalyticsCleanupAsync(
+            id, HttpContext.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow(), ct);
         return await OnPostSignOutAsync();
     }
 }

@@ -25,6 +25,7 @@ public sealed class CommunityEvent
     public string ImagePath { get; set; } = "";
     public DateTimeOffset? StartsAt { get; set; }
     public DateTimeOffset? EndsAt { get; set; }
+    public DateTimeOffset? OutcomeConfirmedEndedAt { get; set; }
     public bool IsPublished { get; set; }
     public bool IsCancelled { get; set; }
 }
@@ -47,6 +48,34 @@ public sealed class EventCheckIn
     public bool? AttendedTogether { get; set; }
     public bool? Helped { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    public AttendanceOutcome? AttendanceOutcome { get; set; }
+    public int? ExperienceRating { get; set; }
+    public int? HelpfulnessRating { get; set; }
+    public string? ImprovementComment { get; set; }
+    public DateTimeOffset? FeedbackSubmittedAt { get; set; }
+    public DateTimeOffset? FeedbackUpdatedAt { get; set; }
+    public int FeedbackRevision { get; set; }
+    public Guid? LastFeedbackRequestId { get; set; }
+}
+
+public enum AttendanceOutcome { DidNotAttend = 1, AttendedAlone = 2, WithKseMatchCompany = 3, WithOtherCompany = 4 }
+
+public sealed class FeedbackPromptState
+{
+    public Guid UserId { get; set; }
+    public Guid EventId { get; set; }
+    public DateTimeOffset? SnoozedUntil { get; set; }
+    public DateTimeOffset? DismissedAt { get; set; }
+}
+
+public sealed record FeedbackInput(bool? Contacted, DateOnly? FirstContactDate, bool? Agreed,
+    AttendanceOutcome? AttendanceOutcome, int? ExperienceRating, int? HelpfulnessRating,
+    string? ImprovementComment, int ExpectedRevision, Guid RequestId);
+public enum FeedbackWriteStatus { Saved, Duplicate, Conflict }
+public sealed record FeedbackWriteResult(FeedbackWriteStatus Status, int Revision);
+public sealed record FeedbackResult(bool Success, bool Changed, int Revision, bool IsUpdate, string? Error = null)
+{
+    public static FeedbackResult Invalid(string error) => new(false, false, 0, false, error);
 }
 
 public sealed class UsageEvent

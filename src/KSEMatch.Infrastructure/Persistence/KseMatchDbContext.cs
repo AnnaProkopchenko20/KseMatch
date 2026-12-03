@@ -12,6 +12,7 @@ public sealed class KseMatchDbContext(DbContextOptions<KseMatchDbContext> option
     public DbSet<UsageEvent> UsageEvents => Set<UsageEvent>();
     public DbSet<StoredProtectionKey> ProtectionKeys => Set<StoredProtectionKey>();
     public DbSet<AnalyticsDeletionRequest> AnalyticsDeletionRequests => Set<AnalyticsDeletionRequest>();
+    public DbSet<FeedbackPromptState> FeedbackPromptStates => Set<FeedbackPromptState>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -46,8 +47,22 @@ public sealed class KseMatchDbContext(DbContextOptions<KseMatchDbContext> option
         model.Entity<EventCheckIn>(b =>
         {
             b.ToTable("CheckIns"); b.HasKey(x => new { x.UserId, x.EventId });
-            b.HasOne<EventInterest>().WithOne().HasForeignKey<EventCheckIn>(x => new { x.UserId, x.EventId })
-                .OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<CommunityEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
+            b.Property(x => x.ImprovementComment).HasMaxLength(1000);
+            b.ToTable(t =>
+            {
+                t.HasCheckConstraint("feedback_attendance_outcome", "\"AttendanceOutcome\" BETWEEN 1 AND 4");
+                t.HasCheckConstraint("feedback_experience_rating", "\"ExperienceRating\" BETWEEN 1 AND 5");
+                t.HasCheckConstraint("feedback_helpfulness_rating", "\"HelpfulnessRating\" BETWEEN 1 AND 5");
+                t.HasCheckConstraint("feedback_revision", "\"FeedbackRevision\" >= 0");
+            });
+        });
+        model.Entity<FeedbackPromptState>(b =>
+        {
+            b.ToTable("FeedbackPromptStates"); b.HasKey(x => new { x.UserId, x.EventId });
+            b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<CommunityEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
         });
         model.Entity<UsageEvent>(b =>
         {
@@ -56,6 +71,7 @@ public sealed class KseMatchDbContext(DbContextOptions<KseMatchDbContext> option
             b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             b.HasOne<CommunityEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
             b.HasIndex(x => new { x.Action, x.OccurredAt });
+            b.HasIndex(x => new { x.UserId, x.EventId, x.Action });
         });
         model.Entity<StoredProtectionKey>(b =>
         {

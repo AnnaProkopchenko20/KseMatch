@@ -9,14 +9,16 @@ public interface IProductAnalytics
 public enum ProductEvent
 {
     LoginSucceeded, EventsOpened, EventOpened, ProfileSaved,
-    InterestJoined, InterestWithdrawn, ContactAttempt, CheckInSaved
+    InterestJoined, InterestWithdrawn, ContactAttempt, CheckInSaved, FeedbackSubmitted
 }
 
 // Deliberately no arbitrary properties, identity claims, URLs or free text.
 public sealed record ProductAnalyticsEvent(ProductEvent Type, Guid ActorId, DateTimeOffset OccurredAt,
-    Guid? EventId = null, bool? Published = null, bool? Past = null, CheckInAnswers? Answers = null);
+    Guid? EventId = null, bool? Published = null, bool? Past = null, CheckInAnswers? Answers = null, FinalFeedbackAnswers? Feedback = null);
 
 public sealed record CheckInAnswers(bool Contacted, bool? Agreed, bool? AttendedTogether, bool? Helped);
+public sealed record FinalFeedbackAnswers(Models.AttendanceOutcome Outcome, bool Contacted, bool? Agreed,
+    int? ExperienceRating, int? HelpfulnessRating, int Revision, bool IsUpdate);
 
 public static class ProductAnalytics
 {

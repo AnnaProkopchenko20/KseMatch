@@ -1,13 +1,58 @@
 @page "/events/{id:guid}/check-in"
 @model KSEMatch.Web.Pages.Events.CheckInModel
-@{ ViewData["Title"] = "Meetup check-in"; }
-<section class="flow-section"><div class="container narrow-container"><a class="back-link" asp-page="/Events/Details" asp-route-id="@Model.Event.Id">Back to event</a><div class="flow-card"><p class="eyebrow">A QUICK CHECK-IN</p><h1>How did it go?</h1><p>@Model.Event.Title</p><p class="caption">These answers are private to the project team and help evaluate whether KSEMatch works. Leave outcomes you don't know yet unanswered.</p>
-@if (Model.Error is not null) { <p class="notice validation-message" role="alert">@Model.Error</p> }
-<form method="post" class="flow-form">
-<label asp-for="Contacted">Did you make or receive contact about this event through KSEMatch?</label><select asp-for="Contacted" required><option value="">Choose an answer</option><option value="true">Yes</option><option value="false">No</option></select>
-<label asp-for="FirstContactDate">If yes, when did the first contact happen? (Kyiv date)</label><input asp-for="FirstContactDate" type="date" />
-<label asp-for="Agreed">Did you agree to attend together?</label><select asp-for="Agreed"><option value="">Not answered yet</option><option value="true">Yes</option><option value="false">No</option></select>
-@if (Model.Ended) { <label asp-for="AttendedTogether">Did you actually attend together?</label><select asp-for="AttendedTogether"><option value="">Not answered</option><option value="true">Yes</option><option value="false">No</option></select> }
-else { <p class="notice">@(Model.Event.EndsAt is null ? "The end time is still to be confirmed. You can report contact and agreement now; attendance reporting opens when the event is confirmed to have ended." : "Attendance can be reported after the event ends.")</p> }
-<label asp-for="Helped">Did KSEMatch help arrange the meetup?</label><select asp-for="Helped"><option value="">Not answered yet</option><option value="true">Yes</option><option value="false">No</option></select>
-<button class="button">Save check-in</button></form></div></div></section>
+@{ ViewData["Title"] = Model.FinalAvailable ? "Event feedback" : "Update plans"; }
+<section class="flow-section"><div class="container narrow-container">
+    <a class="back-link" asp-page="/Events/Details" asp-route-id="@Model.Event.Id">Back to event</a>
+    <div class="flow-card">
+        <p class="eyebrow">@(Model.FinalAvailable ? "YOUR EXPERIENCE" : "A QUICK CHECK-IN")</p>
+        <h1>@(Model.FinalAvailable ? "How did it go?" : "Update your plans")</h1>
+        <p class="feedback-event-title">@Model.Event.Title</p>
+        <p class="caption" id="feedback-privacy">Your answers are private to the project team. They help us understand what worked, including when you didn't find company. Ratings and comments are optional.</p>
+        @if (Model.Error is not null) { <p class="notice validation-message" role="alert">@Model.Error</p> }
+        @if (Model.HasLegacyAttendance) { <p class="notice">Your earlier check-in is saved. Choose an attendance outcome to complete this feedback.</p> }
+        @if (Model.Event.IsCancelled)
+        { <p class="notice">This event was cancelled. Post-event feedback is unavailable.</p> }
+        else
+        {
+        <form method="post" class="flow-form feedback-form" aria-describedby="feedback-privacy">
+            <input type="hidden" name="FinalFeedback" value="@(Model.FinalAvailable ? "true" : "false")" />
+            <input asp-for="Revision" type="hidden" /><input asp-for="RequestId" type="hidden" />
+            <label asp-for="Contacted">Did you make or receive contact through KSEMatch?</label>
+            <select asp-for="Contacted" required><option value="">Choose an answer</option><option value="true">Yes</option><option value="false">No</option></select>
+            <fieldset class="contact-followup"><legend>About that contact</legend>
+                <label asp-for="Agreed">Did you agree to attend together?</label>
+                <select asp-for="Agreed"><option value="">Not sure / not answered</option><option value="true">Yes</option><option value="false">No</option></select>
+                <label asp-for="FirstContactDate">When did the first contact happen? (Kyiv date)</label>
+                <input asp-for="FirstContactDate" type="date" aria-describedby="contact-date-hint" />
+                <p class="caption" id="contact-date-hint">@(Model.FinalAvailable ? "Optional. Leave blank if you don't remember." : "Enter a date if you made or received contact.")</p>
+            </fieldset>
+            @if (Model.FinalAvailable)
+            {
+                <fieldset class="attendance-options"><legend>What happened on the day?</legend>
+                    <label class="attendance-option" for="outcome-no"><input asp-for="Outcome" id="outcome-no" type="radio" value="1" required /><span>I did not attend</span></label>
+                    <label class="attendance-option" for="outcome-alone"><input asp-for="Outcome" id="outcome-alone" type="radio" value="2" required /><span>I attended alone</span></label>
+                    <label class="attendance-option" for="outcome-ksematch"><input asp-for="Outcome" id="outcome-ksematch" type="radio" value="3" required /><span>I attended with people I found through KSEMatch</span></label>
+                    <label class="attendance-option" for="outcome-other"><input asp-for="Outcome" id="outcome-other" type="radio" value="4" required /><span>I attended with other company</span></label>
+                </fieldset>
+                <fieldset class="experience-followup"><legend>Going together</legend>
+                    <label asp-for="ExperienceRating">How was going with the people you found through KSEMatch?</label>
+                    <select asp-for="ExperienceRating"><option value="">Skip this rating</option><option value="1">1 — Very poor</option><option value="2">2 — Poor</option><option value="3">3 — Okay</option><option value="4">4 — Good</option><option value="5">5 — Excellent</option></select>
+                </fieldset>
+                <label asp-for="HelpfulnessRating">How helpful was KSEMatch in finding company?</label>
+                <select asp-for="HelpfulnessRating"><option value="">Skip this rating</option><option value="1">1 — Not at all</option><option value="2">2 — Slightly</option><option value="3">3 — Moderately</option><option value="4">4 — Very</option><option value="5">5 — Extremely</option></select>
+                <label asp-for="ImprovementComment">Anything we should improve? (optional)</label>
+                <textarea asp-for="ImprovementComment" maxlength="1000" rows="4" aria-describedby="feedback-comment-hint"></textarea>
+                <p class="caption" id="feedback-comment-hint">Up to 1000 characters. Please avoid sharing other people's personal details. Comments stay in our project database.</p>
+                <button class="button">@(Model.Revision > 0 ? "Update feedback" : "Save feedback")</button>
+            }
+            else
+            {
+                <p class="notice">@(Model.Event.EndsAt is null ? "The end time is still to be confirmed. You can report contact and agreement now; attendance reporting opens when the event is confirmed to have ended." : "Post-event feedback opens after the event ends. You can update your plans now.")</p>
+                <label asp-for="Helped">Did KSEMatch help arrange the meetup?</label>
+                <select asp-for="Helped"><option value="">Not answered yet</option><option value="true">Yes</option><option value="false">No</option></select>
+                <button class="button">Save plans</button>
+            }
+        </form>
+        }
+    </div>
+</div></section>

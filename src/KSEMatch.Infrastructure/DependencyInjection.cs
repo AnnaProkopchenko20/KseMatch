@@ -48,6 +48,9 @@ public static class DependencyInjection
             sp.GetRequiredService<IProductAnalytics>(), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<ICheckInService>(sp => new AnalyticsCheckInService(sp.GetRequiredService<CheckInService>(),
             sp.GetRequiredService<IProductAnalytics>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped(sp => new FeedbackService(sp.GetRequiredService<IEventFlowStore>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<IFeedbackService>(sp => new AnalyticsFeedbackService(sp.GetRequiredService<FeedbackService>(),
+            sp.GetRequiredService<IProductAnalytics>(), sp.GetRequiredService<TimeProvider>()));
         if (database.IsConfigured) services.AddHostedService<KeyRingValidationService>();
         var protection = services.AddDataProtection().SetApplicationName("KSEMatch:" + environment.EnvironmentName);
         if (database.IsConfigured)

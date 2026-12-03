@@ -10,6 +10,7 @@ public sealed class MemoryEventFlowStore : IEventFlowStore
     public Dictionary<Guid, CommunityEvent> Events { get; } = [];
     public Dictionary<(Guid, Guid), EventInterest> Interests { get; } = [];
     public Dictionary<(Guid, Guid), EventCheckIn> CheckIns { get; } = [];
+    public Dictionary<(Guid, Guid), FeedbackPromptState> FeedbackPrompts { get; } = [];
     public List<UsageEvent> Usage { get; } = [];
     public Dictionary<Guid, DateTimeOffset> AnalyticsDeletionRequests { get; } = [];
     public bool Unavailable { get; set; }
@@ -40,12 +41,13 @@ public sealed class MemoryEventFlowStore : IEventFlowStore
         Users.Remove(id);
         foreach (var key in Interests.Keys.Where(k => k.Item1 == id).ToArray()) Interests.Remove(key);
         foreach (var key in CheckIns.Keys.Where(k => k.Item1 == id).ToArray()) CheckIns.Remove(key);
+        foreach (var key in FeedbackPrompts.Keys.Where(k => k.Item1 == id).ToArray()) FeedbackPrompts.Remove(key);
         Usage.RemoveAll(x => x.UserId == id); return Task.CompletedTask;
     }
     public Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<EventSummary>>(Events.Values.Where(x => x.IsPublished && (past
-                ? (x.EndsAt ?? x.StartsAt) <= now
-                : (x.EndsAt ?? x.StartsAt) == null || (x.EndsAt ?? x.StartsAt) > now))
+                ? (x.OutcomeConfirmedEndedAt ?? x.EndsAt ?? x.StartsAt) <= now
+                : (x.OutcomeConfirmedEndedAt ?? x.EndsAt ?? x.StartsAt) == null || (x.OutcomeConfirmedEndedAt ?? x.EndsAt ?? x.StartsAt) > now))
             .OrderBy(x => x.StartsAt == null).ThenBy(x => x.StartsAt).ThenBy(x => x.Title).Select(x => new EventSummary(x, Interests.Values.Count(i => i.EventId == x.Id && i.IsActive && Users[i.UserId].IsPublished && !Users[i.UserId].IsDisabled),
                 Interests.GetValueOrDefault((userId, x.Id))?.IsActive == true)).ToArray());
     public Task<CommunityEvent?> GetEventAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Events.GetValueOrDefault(id));
@@ -69,8 +71,45 @@ public sealed class MemoryEventFlowStore : IEventFlowStore
         Usage.Add(new() { Id = Guid.NewGuid(), UserId = user, EventId = item, Action = action, OccurredAt = now }); return Task.CompletedTask;
     }
     public Task<EventCheckIn?> GetCheckInAsync(Guid user, Guid item, CancellationToken ct = default) => Task.FromResult(CheckIns.GetValueOrDefault((user, item)));
-    public async Task SaveCheckInAsync(EventCheckIn value, CancellationToken ct = default)
-    { CheckIns[(value.UserId, value.EventId)] = value; await RecordUsageAsync(value.UserId, value.EventId, "checkin_saved", value.UpdatedAt, ct); }
+    public async Task<bool> SaveCheckInAsync(EventCheckIn value, CancellationToken ct = default)
+    {
+        if (CheckIns.GetValueOrDefault((value.UserId, value.EventId))?.FeedbackSubmittedAt is not null) return false;
+        CheckIns[(value.UserId, value.EventId)] = value;
+        await RecordUsageAsync(value.UserId, value.EventId, "checkin_saved", value.UpdatedAt, ct);
+        return true;
+    }
+    public Task<bool> IsFeedbackParticipantAsync(Guid userId, Guid eventId, CancellationToken ct = default) =>
+        Task.FromResult(Interests.ContainsKey((userId, eventId)) || Usage.Any(x => x.UserId == userId && x.EventId == eventId && x.Action == "contact_attempt"));
+    public Task<IReadOnlyList<CommunityEvent>> PendingFeedbackAsync(Guid userId, DateTimeOffset now, CancellationToken ct = default)
+    {
+        CheckAvailable();
+        return Task.FromResult<IReadOnlyList<CommunityEvent>>(Events.Values.Where(e => e.IsPublished && !e.IsCancelled &&
+            (e.EndsAt <= now || e.OutcomeConfirmedEndedAt <= now) &&
+            (Interests.ContainsKey((userId, e.Id)) || Usage.Any(u => u.UserId == userId && u.EventId == e.Id && u.Action == "contact_attempt")) &&
+            CheckIns.GetValueOrDefault((userId, e.Id))?.FeedbackSubmittedAt is null &&
+            !(FeedbackPrompts.TryGetValue((userId, e.Id), out var p) && (p.DismissedAt != null || p.SnoozedUntil > now)))
+            .OrderByDescending(e => e.OutcomeConfirmedEndedAt ?? e.EndsAt).ThenBy(e => e.Id).ToArray());
+    }
+    public async Task<FeedbackWriteResult> SaveFeedbackAsync(EventCheckIn value, int expectedRevision, CancellationToken ct = default)
+    {
+        CheckAvailable();
+        var previous = CheckIns.GetValueOrDefault((value.UserId, value.EventId));
+        if (previous?.LastFeedbackRequestId == value.LastFeedbackRequestId)
+            return new(FeedbackWriteStatus.Duplicate, previous!.FeedbackRevision);
+        if ((previous?.FeedbackRevision ?? 0) != expectedRevision) return new(FeedbackWriteStatus.Conflict, previous?.FeedbackRevision ?? 0);
+        value.FeedbackSubmittedAt = previous?.FeedbackSubmittedAt ?? value.FeedbackSubmittedAt;
+        value.Helped = previous?.Helped;
+        value.FeedbackRevision = expectedRevision + 1;
+        CheckIns[(value.UserId, value.EventId)] = value;
+        await RecordUsageAsync(value.UserId, value.EventId, "feedback_submitted", value.UpdatedAt, ct);
+        return new(FeedbackWriteStatus.Saved, value.FeedbackRevision);
+    }
+    public Task SaveFeedbackPromptAsync(FeedbackPromptState value, CancellationToken ct = default)
+    {
+        CheckAvailable();
+        value.DismissedAt = FeedbackPrompts.GetValueOrDefault((value.UserId, value.EventId))?.DismissedAt ?? value.DismissedAt;
+        FeedbackPrompts[(value.UserId, value.EventId)] = value; return Task.CompletedTask;
+    }
 }
 
 internal sealed class TestDatabaseException : System.Data.Common.DbException

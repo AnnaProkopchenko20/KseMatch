@@ -53,6 +53,9 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<DateTimeOffset?>("OutcomeConfirmedEndedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("SourceUrl")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -87,11 +90,26 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                     b.Property<bool?>("Agreed")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("AttendanceOutcome")
+                        .HasColumnType("integer");
+
                     b.Property<bool?>("AttendedTogether")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("Contacted")
                         .HasColumnType("boolean");
+
+                    b.Property<int?>("ExperienceRating")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FeedbackRevision")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("FeedbackSubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("FeedbackUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateOnly?>("FirstContactDate")
                         .HasColumnType("date");
@@ -99,12 +117,33 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                     b.Property<bool?>("Helped")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("HelpfulnessRating")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ImprovementComment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid?>("LastFeedbackRequestId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("UserId", "EventId");
 
-                    b.ToTable("CheckIns", "ksematch");
+                    b.HasIndex("EventId");
+
+                    b.ToTable("CheckIns", "ksematch", t =>
+                        {
+                            t.HasCheckConstraint("feedback_attendance_outcome", "\"AttendanceOutcome\" BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("feedback_experience_rating", "\"ExperienceRating\" BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("feedback_helpfulness_rating", "\"HelpfulnessRating\" BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("feedback_revision", "\"FeedbackRevision\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("KSEMatch.Application.Models.EventInterest", b =>
@@ -126,6 +165,27 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                     b.HasIndex("EventId", "IsActive");
 
                     b.ToTable("Interests", "ksematch");
+                });
+
+            modelBuilder.Entity("KSEMatch.Application.Models.FeedbackPromptState", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DismissedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("SnoozedUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "EventId");
+
+                    b.HasIndex("EventId");
+
+                    b.ToTable("FeedbackPromptStates", "ksematch");
                 });
 
             modelBuilder.Entity("KSEMatch.Application.Models.UsageEvent", b =>
@@ -152,9 +212,9 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EventId");
 
-                    b.HasIndex("UserId");
-
                     b.HasIndex("Action", "OccurredAt");
+
+                    b.HasIndex("UserId", "EventId", "Action");
 
                     b.ToTable("UsageEvents", "ksematch");
                 });
@@ -251,14 +311,35 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("KSEMatch.Application.Models.EventCheckIn", b =>
                 {
-                    b.HasOne("KSEMatch.Application.Models.EventInterest", null)
-                        .WithOne()
-                        .HasForeignKey("KSEMatch.Application.Models.EventCheckIn", "UserId", "EventId")
+                    b.HasOne("KSEMatch.Application.Models.CommunityEvent", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KSEMatch.Application.Models.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
             modelBuilder.Entity("KSEMatch.Application.Models.EventInterest", b =>
+                {
+                    b.HasOne("KSEMatch.Application.Models.CommunityEvent", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KSEMatch.Application.Models.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KSEMatch.Application.Models.FeedbackPromptState", b =>
                 {
                     b.HasOne("KSEMatch.Application.Models.CommunityEvent", null)
                         .WithMany()

@@ -12,7 +12,8 @@ A small MGMT303 student project: verified KSE Google sign-in, optional community
 - [Verification status](docs/VERIFICATION.md): what has actually been checked and what remains unverified.
 - [Supplied event sources](docs/EVENT_SOURCES.md): source announcements with incomplete details allowed, without invented schedules.
 - [PostHog setup and release](docs/POSTHOG_SETUP.md): optional backend analytics, migration, dashboard and external deletion runbook.
-- [Feedback improvement plan](docs/FEEDBACK_IMPLEMENTATION_PLAN.md): proposed post-event prompts and outcome/experience form; not implemented yet.
+- [Post-event feedback release](docs/FEEDBACK_RELEASE.md): migration 08, personal reminders, outcome/experience form, analytics and evaluation.
+- [Feedback design](docs/FEEDBACK_IMPLEMENTATION_PLAN.md): implemented rules and acceptance cases.
 
 ## Structure
 
@@ -85,6 +86,8 @@ All verified users in the configured KSE email and Workspace domains are eligibl
 For a new database, apply 01-schema.sql and 02-runtime-role.sql, then optionally 03-events-from-forms.sql; see NEON_SETUP.md. For an existing initial database, apply 05-optional-event-details.sql before the updated population script. The runtime role cannot edit Events or alter schema. Published events may have unknown times, venue, description, link or image. Unknown details are displayed honestly; people can express interest and use Slack before the schedule is complete. Do not invent dates or attendees.
 
 Before deploying the PostHog-ready code to an existing database, apply scripts/database/07-analytics-cleanup.sql as owner, even if tracking remains disabled. Account deletion now keeps a durable external cleanup request. See docs/POSTHOG_SETUP.md for registration, activation and the maintainer cleanup runbook.
+
+Before deploying the final-feedback release, also apply scripts/database/08-post-event-feedback.sql as owner. It preserves legacy check-ins, enables contact-only respondents and grants the runtime role access to persisted reminder choices. Comments stay in PostgreSQL. scripts/database/09-feedback-metrics.sql reports latest final responses; configure tester exclusions and record a snapshot at the analysis cutoff.
 
 To regenerate migration SQL after an intentional model change:
 

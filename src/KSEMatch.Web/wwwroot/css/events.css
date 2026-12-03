@@ -113,3 +113,24 @@ summary { cursor:pointer; color:#2947b7; font-weight:600; }
     .people-list li { flex-wrap:wrap; }
 }
 @media(prefers-reduced-motion:reduce) { .event-card { transition:none; } }
+/* Personal feedback stays usable with CSS only; the server validates every branch. */
+.feedback-reminders { margin:0 0 32px; padding:24px; border:1px solid #c9d5ed; border-radius:20px; background:#f1f5ff; }
+.feedback-reminders h2 { margin-top:0; font-size:24px; color:#152c60; }
+.feedback-prompt-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:18px; margin:20px 0; }
+.feedback-prompt { min-width:0; padding:20px; border:1px solid #c5d0e4; border-radius:16px; background:#fff; }
+.feedback-prompt h3 { margin:0 0 12px; overflow-wrap:anywhere; font-size:21px; color:#142950; }
+.feedback-prompt-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+.feedback-prompt-actions form { margin:0; }
+.feedback-event-title { overflow-wrap:anywhere; font-weight:650; font-size:21px; }
+.feedback-form fieldset { min-inline-size:0; margin:8px 0; padding:18px; border:1px solid #b9c8df; border-radius:12px; }
+.feedback-form legend { padding:0 6px; font-weight:650; }
+.feedback-form fieldset label { display:block; margin-top:12px; }
+.feedback-form fieldset select,.feedback-form fieldset input { width:100%; margin-top:8px; }
+.feedback-form select,.feedback-form input,.feedback-form textarea { min-width:0; max-width:100%; font-size:17px; color:#172a48; }
+.feedback-form select { white-space:normal; height:auto; min-height:48px; }
+.feedback-form textarea { width:100%; padding:12px; border:1px solid #9aaccc; border-radius:10px; resize:vertical; font:inherit; }
+.feedback-form:not(:has(select[name="Contacted"] option[value="true"]:checked)) .contact-followup { display:none; }
+.feedback-form:not(:has(input[name="Outcome"][value="3"]:checked)) .experience-followup { display:none; }
+.feedback-form .attendance-option { display:flex; align-items:flex-start; gap:12px; padding:12px 0; cursor:pointer; font-size:17px; line-height:1.5; }
+.feedback-form .attendance-option input { flex:0 0 22px; width:22px; height:22px; min-height:22px; margin:2px 0 0; }
+@media (max-width:640px) { .feedback-reminders { padding:18px; } .feedback-prompt-actions .button { font-size:14px; } }

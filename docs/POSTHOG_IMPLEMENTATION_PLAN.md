@@ -1,6 +1,6 @@
 # PostHog implementation plan
 
-Status: implemented locally, 3 December 2026. Tracking is disabled by default; deployment, project credentials, live ingestion and development PostgreSQL verification remain owner steps. See [POSTHOG_SETUP.md](POSTHOG_SETUP.md) for the migration and setup runbook. Post-event feedback improvements remain a separate plan in [FEEDBACK_IMPLEMENTATION_PLAN.md](FEEDBACK_IMPLEMENTATION_PLAN.md).
+Status: implemented locally, 3 December 2026. Tracking is disabled by default; deployment, project credentials, live ingestion and development PostgreSQL verification remain owner steps. See [POSTHOG_SETUP.md](POSTHOG_SETUP.md) for the migration and setup runbook. Post-event feedback is implemented as a follow-up; see [FEEDBACK_RELEASE.md](FEEDBACK_RELEASE.md).
 
 ## Scope
 
@@ -19,9 +19,9 @@ Matching is manual discovery through interest in the same event. There is no com
 5. Conversation and agreement happen outside KSEMatch. A click records actor/event/action/time, without the target account, so it cannot establish a conversation, reciprocal agreement or unique pair/group.
 6. Withdrawing removes the active listing; hiding the profile withdraws all active interests. Historical interest remains available for the existing check-in eligibility. Marking interest is separate from registering with the event organiser.
 
-## Post-event feedback extension (proposed, not implemented)
+## Post-event feedback extension (implemented in the follow-up release)
 
-The separate [feedback implementation plan](FEEDBACK_IMPLEMENTATION_PLAN.md) is authoritative for the next feature; the summary below records the original proposal. No feedback fields or prompt behavior were implemented with the analytics change.
+The separate [feedback implementation plan](FEEDBACK_IMPLEMENTATION_PLAN.md) and [release guide](FEEDBACK_RELEASE.md) describe the now implemented follow-up. The summary below records the original proposal. No feedback fields or prompt behavior were implemented with the original analytics commit.
 
 There is already a private check-in at `/events/{id}/check-in`, linked from the event details page and reachable through Past events & check-ins. It asks about contact, first contact date, agreement, attending together and whether KSEMatch helped. Contact/agreement can be saved before the event. Attendance answers are accepted only once the known end time has passed. One row per user/event is updated on subsequent submissions.
 
@@ -199,7 +199,7 @@ No estimate of messages sent, registration completed or actual attendance can be
 6. Run existing Application/Web integration tests, the affected real PostgreSQL concurrency test, and publish. Use a recording analytics fake for behavior tests and an HTTP-level fake transport for payload inspection.
 7. Use PostHog development/test-tagged events for one live delivery check, then verify a real production flow and dashboard filters. Record the rollout revision/time and verify Render restart/shutdown behavior.
 
-The code, migration and focused tests are now implemented. Live ingestion is not established by a simulated-provider/transport test; record it separately after deploying the configured project. The separate final-feedback event is intentionally not implemented until the feedback flow exists.
+The code, migration and focused tests are now implemented. Live ingestion is not established by a simulated-provider/transport test; record it separately after deploying the configured project. The follow-up feedback release implements the separate final-feedback event after a final response commits.
 
 Local verification on 3 December 2026: 126 tests passed (63 Application, 63 Web); one real PostgreSQL test skipped because its development connection is absent. Release publish passed and EF reports no pending model changes. The real SDK payload/web tests use a fake transport, not the production project. NuGet vulnerability auditing was unavailable due to network restrictions; verification restore used the existing cached dependencies with a command-line-only NuGetAudit=false override.
 

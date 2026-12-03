@@ -1,8 +1,10 @@
 # Improve post-event feedback
 
-Status: proposed implementation plan, 3 December 2026. The existing check-in remains unchanged by the PostHog implementation.
+Status: implemented locally, 3 December 2026. See [FEEDBACK_RELEASE.md](FEEDBACK_RELEASE.md) for migration 08, deployment steps and verification limits. Pre-event updates remain separate from final feedback. Live deployment and actual PostgreSQL verification are still pending.
 
 ## Goal and current gaps
+
+This section records the original baseline and the target design. The release guide describes the implemented behavior and remaining deployment checks.
 
 Learn whether people found company, actually attended together, enjoyed that experience, and found KSEMatch useful. Invite unsuccessful participants too, so feedback covers friction rather than only successes.
 

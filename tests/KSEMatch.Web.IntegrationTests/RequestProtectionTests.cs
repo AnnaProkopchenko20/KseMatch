@@ -22,7 +22,7 @@ public sealed class RequestProtectionTests
             ["DisplayName"] = "Student", ["SlackMemberId"] = "", ["Publish"] = "true"
         }));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Please complete", await response.Content.ReadAsStringAsync());
+        Assert.Contains("Connect Slack before publishing", await response.Content.ReadAsStringAsync());
         Assert.False(Assert.Single(store.Users.Values).IsPublished);
     }
 
@@ -76,7 +76,7 @@ public sealed class RequestProtectionTests
         async Task<HttpResponseMessage> Save(HttpClient browser, string name) => await browser.PostAsync("/profile", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = await LoginFlowTests.AntiforgeryToken(browser, "/profile"),
-            ["DisplayName"] = name, ["SlackMemberId"] = "U012ABCDEF", ["Publish"] = "true"
+            ["DisplayName"] = name, ["Publish"] = "false"
         }));
         Assert.Equal(HttpStatusCode.Redirect, (await Save(first, "First save")).StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await Save(second, "Rejected save")).StatusCode);

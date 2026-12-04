@@ -41,7 +41,7 @@ public sealed class ProductAnalyticsTests
     {
         analytics.Throw = true;
         var profile = new AnalyticsProfileService(new ProfileService(store, settings, TimeProvider.System), analytics, TimeProvider.System);
-        Assert.True((await profile.SaveAsync(actor.Id, new("Changed", "U012ABCDEF", true))).Success);
+        Assert.True((await profile.SaveAsync(actor.Id, "Changed", true)).Success);
         Assert.Equal("Changed", actor.DisplayName);
         var flow = new AnalyticsEventFlowService(new EventFlowService(store, settings, TimeProvider.System), analytics, TimeProvider.System);
         Assert.True((await flow.SetInterestAsync(actor.Id, item.Id, true)).Changed);

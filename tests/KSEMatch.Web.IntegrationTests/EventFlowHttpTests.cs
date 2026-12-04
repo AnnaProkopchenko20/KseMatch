@@ -79,7 +79,8 @@ public sealed class EventFlowHttpTests
         using var first = new LoginWebFactory { EventStore = store, Subject = "first", Email = "first@kse.org.ua" };
         using var second = new LoginWebFactory { EventStore = store, Subject = "second", Email = "second@kse.org.ua" };
         using var a = first.Browser(); using var b = second.Browser();
-        await LoginFlowTests.CompleteLogin(first, a); await LoginFlowTests.CompleteLogin(second, b);
+        await LoginFlowTests.CompleteLogin(first, a, savedSlack: "U012ABCDEF");
+        await LoginFlowTests.CompleteLogin(second, b, savedSlack: "U112ABCDEF");
         Assert.Equal(HttpStatusCode.Redirect, (await Post(a, "/profile", "", new() { ["DisplayName"] = "First", ["SlackMemberId"] = "U012ABCDEF", ["Publish"] = "true" })).StatusCode);
         await Post(b, "/profile", "", new() { ["DisplayName"] = "<script>Peer</script>", ["SlackMemberId"] = "U112ABCDEF", ["Publish"] = "true" });
         var path = "/events/" + item.Id;
@@ -113,7 +114,8 @@ public sealed class EventFlowHttpTests
         using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser);
         var owner = store.Users.Values.Single();
         var other = new UserAccount { Id = Guid.NewGuid(), DisplayName = "Other", GoogleSubject = "other" }; store.Users.Add(other.Id, other);
-        await Post(browser, "/profile", "", new() { ["DisplayName"] = "Mine", ["SlackMemberId"] = "U012ABCDEF", ["Publish"] = "true", ["UserId"] = other.Id.ToString() });
+        Assert.Single(store.Users.Values, user => user.Id != other.Id).SlackMemberId = "U012ABCDEF";
+        await Post(browser, "/profile", "", new() { ["DisplayName"] = "Mine", ["Publish"] = "true", ["UserId"] = other.Id.ToString() });
         Assert.Equal("Mine", owner.DisplayName); Assert.Equal("Other", other.DisplayName);
         var item = store.Events.Values.Single(); var path = "/events/" + item.Id;
         await Post(browser, path, "?handler=Interest", new() { ["interested"] = "true" });
@@ -147,7 +149,8 @@ public sealed class EventFlowHttpTests
         var denied = await Post(browser, path, "?handler=Interest", new() { ["interested"] = "true" });
         Assert.Contains("Save and publish", await denied.Content.ReadAsStringAsync());
         Assert.Empty(store.Interests);
-        await Post(browser, "/profile", "", new() { ["DisplayName"] = "Student", ["SlackMemberId"] = "U012ABCDEF", ["Publish"] = "true" });
+        user.SlackMemberId = "U012ABCDEF";
+        await Post(browser, "/profile", "", new() { ["DisplayName"] = "Student", ["Publish"] = "true" });
         Assert.Equal(HttpStatusCode.Redirect, (await Post(browser, path, "?handler=Interest", new() { ["interested"] = "true" })).StatusCode);
         Assert.True(store.Interests[(user.Id, item.Id)].IsActive);
 
@@ -260,7 +263,7 @@ public sealed class EventFlowHttpTests
         {
             var initial = await browser.GetAsync("/login");
             csrfCookie = initial.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("__Host-KSEMatch.Antiforgery=")).Split(';')[0];
-            var callback = await LoginFlowTests.CompleteLogin(first, browser, remember: true);
+            var callback = await LoginFlowTests.CompleteLogin(first, browser, remember: true, savedSlack: "U012ABCDEF");
             var header = callback.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("__Host-KSEMatch.Session="));
             Assert.Contains("expires=", header, StringComparison.OrdinalIgnoreCase); cookie = header.Split(';')[0];
             csrfToken = LoginFlowTests.ReadRequestToken(await browser.GetStringAsync("/profile"));

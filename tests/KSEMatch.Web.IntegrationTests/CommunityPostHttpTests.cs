@@ -19,7 +19,7 @@ public sealed class CommunityPostHttpTests
         ["Description"] = "A plan outside campus", ["Location"] = "", ["SourceUrl"] = "", ["DecideTime"] = "true"
     };
     private static async Task Publish(HttpClient browser) => Assert.Equal(HttpStatusCode.Redirect,
-        (await Form(browser, "/profile", new() { ["DisplayName"] = "Poster", ["SlackMemberId"] = "U012ABCDEF", ["Publish"] = "true" })).StatusCode);
+        (await Form(browser, "/profile", new() { ["DisplayName"] = "Poster", ["Publish"] = "true" })).StatusCode);
 
     [Fact]
     public async Task NewPostRoutesRequireSignInAndGuideUnpublishedUsersBackFromProfile()
@@ -30,8 +30,9 @@ public sealed class CommunityPostHttpTests
             Assert.Equal(HttpStatusCode.Redirect, (await browser.GetAsync(path)).StatusCode);
         await LoginFlowTests.CompleteLogin(factory, browser);
         Assert.Contains("forPosting=True", (await browser.GetAsync("/events/new")).Headers.Location!.OriginalString, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(store.Users.Values).SlackMemberId = "U012ABCDEF";
         var saved = await Form(browser, "/profile?forPosting=true", new()
-        { ["DisplayName"] = "Poster", ["SlackMemberId"] = "U012ABCDEF", ["Publish"] = "true", ["ForPosting"] = "true" });
+        { ["DisplayName"] = "Poster", ["Publish"] = "true", ["ForPosting"] = "true" });
         Assert.Equal("/events/new", saved.Headers.Location!.OriginalString);
         var html = await browser.GetStringAsync("/events/new");
         Assert.Contains("multipart/form-data", html); Assert.Contains("data-poster-input", html);
@@ -41,7 +42,7 @@ public sealed class CommunityPostHttpTests
     public async Task MultipartPosterIsOptimizedPrivateAndPreservedUntilRemoved()
     {
         var store = new MemoryEventFlowStore(); using var factory = new LoginWebFactory { EventStore = store };
-        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser); await Publish(browser);
+        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser, savedSlack: "U012ABCDEF"); await Publish(browser);
         var id = Guid.NewGuid(); var fields = Values(id);
         fields["CreatorId"] = Guid.NewGuid().ToString();
         fields["__RequestVerificationToken"] = await LoginFlowTests.AntiforgeryToken(browser, "/events/new");
@@ -70,7 +71,7 @@ public sealed class CommunityPostHttpTests
     public async Task PostingWithoutPosterWorksAndOwnerSpoofAndCsrfCannotEditAnotherPost()
     {
         var store = new MemoryEventFlowStore(); using var factory = new LoginWebFactory { EventStore = store };
-        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser); await Publish(browser);
+        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser, savedSlack: "U012ABCDEF"); await Publish(browser);
         var id = Guid.NewGuid();
         Assert.Equal(HttpStatusCode.Redirect, (await Form(browser, "/events/new", Values(id))).StatusCode);
         var protectedId = Guid.NewGuid(); store.Events[protectedId] = new() { Id = protectedId, Title = "Curated", IsPublished = true };
@@ -96,6 +97,7 @@ public sealed class CommunityPostHttpTests
         using var factory = new LoginWebFactory { EventStore = store };
         using var browser = factory.Browser();
         await LoginFlowTests.CompleteLogin(factory, browser);
+        Assert.Single(store.Users.Values).SlackMemberId = "U012ABCDEF";
         await Publish(browser);
         var now = factory.Clock.GetUtcNow();
         var today = CommunityTime.StartOfDayUtc(now);
@@ -140,7 +142,7 @@ public sealed class CommunityPostHttpTests
     public async Task ImageMarkupDisguisedAsJpegCannotBePublished()
     {
         var store = new MemoryEventFlowStore(); using var factory = new LoginWebFactory { EventStore = store };
-        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser); await Publish(browser);
+        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser, savedSlack: "U012ABCDEF"); await Publish(browser);
         using var multipart = new MultipartFormDataContent(); var fields = Values(Guid.NewGuid());
         fields["__RequestVerificationToken"] = await LoginFlowTests.AntiforgeryToken(browser, "/events/new");
         foreach (var (key, value) in fields) multipart.Add(new StringContent(value), key);

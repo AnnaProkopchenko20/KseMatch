@@ -25,22 +25,13 @@ public sealed class MemoryEventFlowStore : IEventFlowStore, ICommunityPostStore
         return Task.FromResult(user);
     }
     public Task<UserAccount?> GetUserAsync(Guid id, CancellationToken ct = default) { CheckAvailable(); return Task.FromResult(Users.GetValueOrDefault(id)); }
-    public Task<UserAccount?> GetSlackUserAsync(string team, string member, CancellationToken ct = default) =>
-        Task.FromResult(Users.Values.SingleOrDefault(x => x.SlackTeamId == team && x.VerifiedSlackMemberId == member));
-    public async Task<UserAccount> GetOrCreateSlackUserAsync(string team, string member, DateTimeOffset now, CancellationToken ct = default)
-    {
-        if (await GetSlackUserAsync(team, member, ct) is { } existing) return existing;
-        var user = await GetOrCreateUserAsync("https://slack.com", Guid.NewGuid().ToString(), now, ct);
-        await LinkSlackAsync(user.Id, user.SessionVersion, team, member, ct);
-        return user;
-    }
-    public async Task<bool> LinkSlackAsync(Guid userId, int sessionVersion, string team, string member, CancellationToken ct = default)
+    public Task<bool> LinkSlackAsync(Guid userId, int sessionVersion, string team, string member, CancellationToken ct = default)
     {
         if (!Users.TryGetValue(userId, out var user) || user.IsDisabled || user.SessionVersion != sessionVersion ||
             (user.VerifiedSlackMemberId != null && (user.VerifiedSlackMemberId != member || user.SlackTeamId != team)) ||
-            (await GetSlackUserAsync(team, member, ct) is { } existing && existing.Id != userId)) return false;
+            Users.Values.Any(x => x.Id != userId && x.SlackTeamId == team && x.VerifiedSlackMemberId == member)) return Task.FromResult(false);
         user.SlackTeamId = team; user.VerifiedSlackMemberId = user.SlackMemberId = member;
-        return true;
+        return Task.FromResult(true);
     }
     public Task SaveProfileAsync(Guid id, ProfileInput input, DateTimeOffset now, CancellationToken ct = default)
     {

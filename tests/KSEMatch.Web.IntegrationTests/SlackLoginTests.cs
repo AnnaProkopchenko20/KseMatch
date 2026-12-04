@@ -20,12 +20,11 @@ public sealed class SlackLoginTests
         }
     };
 
-    private static async Task<HttpResponseMessage> CompleteSlack(LoginWebFactory factory, HttpClient browser,
-        string page = "/login", string handler = "Slack", bool create = false)
+    private static async Task<HttpResponseMessage> CompleteSlack(LoginWebFactory factory, HttpClient browser)
     {
-        var token = await LoginFlowTests.AntiforgeryToken(browser, page);
-        var challenge = await browser.PostAsync(page + "?handler=" + handler, new FormUrlEncodedContent(
-            new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["newAccount"] = create.ToString() }));
+        var token = await LoginFlowTests.AntiforgeryToken(browser, "/profile");
+        var challenge = await browser.PostAsync("/profile?handler=ConnectSlack", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["__RequestVerificationToken"] = token }));
         Assert.Equal(HttpStatusCode.Redirect, challenge.StatusCode);
         var location = challenge.Headers.Location!;
         Assert.Equal("https://slack.com/openid/connect/authorize", location.GetLeftPart(UriPartial.Path));
@@ -44,47 +43,71 @@ public sealed class SlackLoginTests
     }
 
     [Fact]
-    public async Task ExistingUserCanLinkAndSignInWithoutCreatingAnotherAccount()
+    public async Task GoogleUserCanLinkSlackAndPublishWithoutEnteringAnId()
     {
         var store = new MemoryEventFlowStore();
         using var factory = Setup(store);
         using var googleBrowser = factory.Browser();
         await LoginFlowTests.CompleteLogin(factory, googleBrowser);
         var user = Assert.Single(store.Users.Values);
-        Assert.Equal("/profile?slack=connected", (await CompleteSlack(factory, googleBrowser, "/profile", "ConnectSlack")).Headers.Location?.OriginalString);
+        Assert.Equal("/profile?slack=connected", (await CompleteSlack(factory, googleBrowser)).Headers.Location?.OriginalString);
         Assert.Equal(Member, user.SlackMemberId);
         Assert.False(user.IsPublished);
-        using var slackBrowser = factory.Browser();
-        Assert.Equal("/profile", (await CompleteSlack(factory, slackBrowser)).Headers.Location?.OriginalString);
-        Assert.Contains("KSE Slack connected", await slackBrowser.GetStringAsync("/profile"));
+        Assert.Contains("KSE Slack connected", await googleBrowser.GetStringAsync("/profile"));
+        var saved = await googleBrowser.PostAsync("/profile", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = await LoginFlowTests.AntiforgeryToken(googleBrowser, "/profile"),
+            ["DisplayName"] = "Tester", ["Publish"] = "true"
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.True(user.IsPublished);
         Assert.Same(user, Assert.Single(store.Users.Values));
     }
 
     [Fact]
-    public async Task UnlinkedSignInNeedsExplicitAccountCreation()
+    public async Task SlackIsOnlyOfferedFromTheProfileAndPostedMemberIdsAreIgnored()
     {
         var store = new MemoryEventFlowStore();
         using var factory = Setup(store);
         using var browser = factory.Browser();
-        Assert.Equal("/login?slack=unlinked", (await CompleteSlack(factory, browser)).Headers.Location?.OriginalString);
+        var login = await browser.GetStringAsync("/login");
+        Assert.DoesNotContain("Sign in with Slack", login);
+        Assert.DoesNotContain("Create an account with Slack", login);
+        var response = await browser.PostAsync("/login?handler=Slack", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = LoginFlowTests.ReadRequestToken(login), ["newAccount"] = "true"
+        }));
+        Assert.Null(response.Headers.Location);
         Assert.Empty(store.Users);
-        Assert.Equal("/profile", (await CompleteSlack(factory, browser, create: true)).Headers.Location?.OriginalString);
-        Assert.Equal(Member, Assert.Single(store.Users.Values).VerifiedSlackMemberId);
+        await LoginFlowTests.CompleteLogin(factory, browser);
+        var profile = await browser.GetStringAsync("/profile");
+        Assert.Contains("Connect Slack", profile);
+        Assert.DoesNotContain("name=\"SlackMemberId\"", profile);
+        var save = await browser.PostAsync("/profile", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = LoginFlowTests.ReadRequestToken(profile),
+            ["DisplayName"] = "Tester", ["Publish"] = "true", ["SlackMemberId"] = Member
+        }));
+        Assert.Contains("Connect Slack before publishing", await save.Content.ReadAsStringAsync());
+        var user = Assert.Single(store.Users.Values);
+        Assert.Empty(user.SlackMemberId);
+        Assert.False(user.IsPublished);
     }
 
     [Theory]
     [InlineData("T999ABCDEF", "tester@kse.org.ua", true)]
     [InlineData(Team, "tester@example.com", true)]
     [InlineData(Team, "tester@kse.org.ua", false)]
-    public async Task WrongWorkspaceOrUnverifiedKseEmailCannotCreateAnAccount(string team, string email, bool verified)
+    public async Task WrongWorkspaceOrUnverifiedKseEmailCannotLinkSlack(string team, string email, bool verified)
     {
         var store = new MemoryEventFlowStore();
         using var factory = Setup(store);
+        using var browser = factory.Browser();
+        await LoginFlowTests.CompleteLogin(factory, browser);
         factory.SlackTeam = team;
         factory.Email = email;
         factory.Verified = verified;
-        using var browser = factory.Browser();
-        Assert.Equal("/login?slack=ineligible", (await CompleteSlack(factory, browser, create: true)).Headers.Location?.OriginalString);
-        Assert.Empty(store.Users);
+        Assert.Equal("/profile?slack=ineligible", (await CompleteSlack(factory, browser)).Headers.Location?.OriginalString);
+        Assert.Null(Assert.Single(store.Users.Values).VerifiedSlackMemberId);
     }
 }

@@ -113,6 +113,7 @@ public sealed class FeedbackHttpTests
         store.Events.Add(item.Id, item);
         using var factory = new LoginWebFactory { EventStore = store };
         using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser);
+        item.StartsAt = CommunityTime.StartOfDayUtc(factory.Clock.GetUtcNow());
         var actor = Assert.Single(store.Users.Values); var path = $"/events/{item.Id}/check-in";
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync(path)).StatusCode);
         store.Interests[(actor.Id, item.Id)] = new() { UserId = actor.Id, EventId = item.Id };
@@ -126,6 +127,28 @@ public sealed class FeedbackHttpTests
         values["Outcome"] = "3";
         Assert.Contains("requires contact", await (await browser.PostAsync(path, new FormUrlEncodedContent(values))).Content.ReadAsStringAsync());
         Assert.Empty(store.CheckIns);
+    }
+
+    [Fact]
+    public async Task StartOnlyCuratedEventGetsPromptAndFinalFormAfterKyivMidnight()
+    {
+        var store = new MemoryEventFlowStore(); var item = EndedEvent(); item.EndsAt = null;
+        using var factory = new LoginWebFactory { EventStore = store };
+        item.StartsAt = CommunityTime.StartOfDayUtc(factory.Clock.GetUtcNow()).AddMinutes(-1);
+        store.Events[item.Id] = item;
+        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser);
+        var actor = Assert.Single(store.Users.Values);
+        store.Interests[(actor.Id, item.Id)] = new() { UserId = actor.Id, EventId = item.Id, IsActive = false };
+        Assert.Contains("1 awaiting feedback", await browser.GetStringAsync("/events"));
+        Assert.Contains("Give or update feedback", await browser.GetStringAsync($"/events/{item.Id}"));
+        var path = $"/events/{item.Id}/check-in";
+        var html = await browser.GetStringAsync(path);
+        Assert.Contains("feedback opened after the start date ended in Kyiv", html);
+        Assert.Contains("What happened on the day?", html);
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.PostAsync(path, new FormUrlEncodedContent(FinalValues(html)))).StatusCode);
+        Assert.Equal(AttendanceOutcome.DidNotAttend, store.CheckIns[(actor.Id, item.Id)].AttendanceOutcome);
+        Assert.DoesNotContain("1 awaiting feedback", await browser.GetStringAsync("/events"));
+        Assert.Null(item.EndsAt); Assert.Null(item.OutcomeConfirmedEndedAt);
     }
 
     private sealed class Recorder : IProductAnalytics

@@ -63,10 +63,12 @@ public sealed class PostgresCommunityPostStore(KseMatchDbContext db) : ICommunit
     public async Task<bool> ActOnPostAsync(Guid actorId, Guid postId, PostAction action, int revision, DateTimeOffset now, CancellationToken ct = default)
     {
         var own = db.Events.Where(e => e.Id == postId && e.CreatorId == actorId && e.Revision == revision && !e.IsCancelled &&
-            !(e.EndsAt <= now) && !(e.OutcomeConfirmedEndedAt <= now) && db.Users.Any(u => u.Id == actorId && !u.IsDisabled));
+            (e.EndsAt == null || e.EndsAt > now) &&
+            (e.OutcomeConfirmedEndedAt == null || e.OutcomeConfirmedEndedAt > now) &&
+            db.Users.Any(u => u.Id == actorId && !u.IsDisabled));
         var changed = action == PostAction.Cancel
             ? await own.ExecuteUpdateAsync(s => s.SetProperty(e => e.IsCancelled, true).SetProperty(e => e.UpdatedAt, now).SetProperty(e => e.Revision, e => e.Revision + 1), ct)
-            : await own.Where(e => !(e.StartsAt > now)).ExecuteUpdateAsync(s => s.SetProperty(e => e.OutcomeConfirmedEndedAt, now)
+            : await own.Where(e => e.StartsAt == null || e.StartsAt <= now).ExecuteUpdateAsync(s => s.SetProperty(e => e.OutcomeConfirmedEndedAt, now)
                 .SetProperty(e => e.UpdatedAt, now).SetProperty(e => e.Revision, e => e.Revision + 1), ct);
         return changed > 0;
     }

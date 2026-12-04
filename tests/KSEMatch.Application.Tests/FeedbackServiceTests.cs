@@ -20,18 +20,60 @@ public sealed class FeedbackServiceTests
     }
 
     [Theory]
-    [InlineData("outsider")][InlineData("disabled")][InlineData("future")][InlineData("start-only")][InlineData("cancelled")][InlineData("draft")]
+    [InlineData("outsider")][InlineData("disabled")][InlineData("future")][InlineData("start-today")][InlineData("undated")][InlineData("cancelled")][InlineData("draft")]
     public async Task IneligibleFinalFeedbackCannotBeSavedOrPrompted(string condition)
     {
         if (condition == "outsider") store.Interests.Clear();
         if (condition == "disabled") actor.IsDisabled = true;
         if (condition == "future") item.EndsAt = clock.GetUtcNow().AddDays(1);
-        if (condition == "start-only") { item.EndsAt = null; item.StartsAt = clock.GetUtcNow().AddDays(-1); }
+        if (condition == "start-today") { item.EndsAt = null; item.StartsAt = CommunityTime.StartOfDayUtc(clock.GetUtcNow()); }
+        if (condition == "undated") { item.EndsAt = null; item.StartsAt = null; }
         if (condition == "cancelled") item.IsCancelled = true;
         if (condition == "draft") item.IsPublished = false;
         Assert.False((await Service.SaveAsync(actor.Id, item.Id, Input)).Success);
         Assert.False((await Service.SetPromptAsync(actor.Id, item.Id, false)).Success);
         Assert.Empty(await Service.PendingAsync(actor.Id)); Assert.Empty(store.CheckIns);
+    }
+
+    [Theory]
+    [InlineData("2026-12-06T23:45:00+02:00", "2026-12-06T23:59:59+02:00", false)]
+    [InlineData("2026-12-06T23:45:00+02:00", "2026-12-07T00:00:00+02:00", true)]
+    [InlineData("2026-12-06T22:00:00Z", "2026-12-06T22:30:00Z", false)]
+    [InlineData("2026-07-06T23:45:00+03:00", "2026-07-06T20:59:59Z", false)]
+    [InlineData("2026-07-06T23:45:00+03:00", "2026-07-06T21:00:00Z", true)]
+    [InlineData("2026-03-29T00:00:00+02:00", "2026-03-29T20:59:59Z", false)]
+    [InlineData("2026-03-29T00:00:00+02:00", "2026-03-29T21:00:00Z", true)]
+    [InlineData("2026-10-25T00:00:00+03:00", "2026-10-25T21:59:59Z", false)]
+    [InlineData("2026-10-25T00:00:00+03:00", "2026-10-25T22:00:00Z", true)]
+    public void MissingEndOpensFeedbackAtTheNextKyivMidnightIncludingDst(string start, string now, bool expected)
+    {
+        item.EndsAt = null; item.StartsAt = DateTimeOffset.Parse(start);
+        Assert.Equal(expected, FeedbackService.CanGiveFeedback(item, DateTimeOffset.Parse(now)));
+        Assert.Null(item.EndsAt); Assert.Null(item.OutcomeConfirmedEndedAt);
+    }
+
+    [Fact]
+    public void ExplicitOvernightEndOverridesFallbackAndManualFinishCanOpenEarlier()
+    {
+        item.StartsAt = DateTimeOffset.Parse("2026-12-06T23:00:00+02:00");
+        item.EndsAt = DateTimeOffset.Parse("2026-12-07T02:00:00+02:00");
+        Assert.False(FeedbackService.CanGiveFeedback(item, DateTimeOffset.Parse("2026-12-07T00:00:00+02:00")));
+        Assert.True(FeedbackService.CanGiveFeedback(item, item.EndsAt.Value));
+        item.EndsAt = null; item.OutcomeConfirmedEndedAt = DateTimeOffset.Parse("2026-12-06T23:30:00+02:00");
+        Assert.True(FeedbackService.CanGiveFeedback(item, item.OutcomeConfirmedEndedAt.Value));
+    }
+
+    [Theory]
+    [InlineData(false)][InlineData(true)]
+    public async Task PreviousDayStartOpensReminderAndAllowsSavingForCuratedAndUserPosts(bool userOwned)
+    {
+        item.EndsAt = null; item.StartsAt = CommunityTime.StartOfDayUtc(clock.GetUtcNow()).AddMinutes(-1);
+        item.CreatorId = userOwned ? actor.Id : null;
+        Assert.Single(await Service.PendingAsync(actor.Id));
+        Assert.True((await Service.SaveAsync(actor.Id, item.Id, Input)).Success);
+        Assert.Equal(1, store.CheckIns[(actor.Id, item.Id)].FeedbackRevision);
+        Assert.Empty(await Service.PendingAsync(actor.Id));
+        Assert.Null(item.EndsAt); Assert.Null(item.OutcomeConfirmedEndedAt);
     }
 
     [Fact]

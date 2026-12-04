@@ -62,7 +62,7 @@ public sealed class CommunityPostService(IEventFlowStore events, ICommunityPostS
         if (actor is null || actor.IsDisabled || item?.CreatorId != actorId || !Enum.IsDefined(action))
             return PostResult.Invalid("This post is unavailable.");
         if (item.Revision != revision) return PostResult.Invalid("This post changed in another tab. Reload before continuing.");
-        if (item.IsCancelled || FeedbackService.HasEnded(item, now)) return PostResult.Invalid("This post is already closed.");
+        if (item.IsCancelled || FeedbackService.HasRecordedEnd(item, now)) return PostResult.Invalid("This post is already closed.");
         if (action == PostAction.Finish && item.StartsAt > now)
             return PostResult.Invalid("A future event cannot be marked finished. Cancel it if it will not take place.");
         var changed = await posts.ActOnPostAsync(actorId, postId, action, revision, now, ct);

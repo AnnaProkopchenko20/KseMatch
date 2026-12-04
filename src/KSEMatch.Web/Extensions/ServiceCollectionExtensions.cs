@@ -46,7 +46,10 @@ public static class ServiceCollectionExtensions
         {
             options.ValueCountLimit = 24;
             options.KeyLengthLimit = 128;
-            options.ValueLengthLimit = 4096;
+            // URL-encoded Unicode uses multiple bytes/escapes per character.
+            // Accept the advertised 1000-character feedback limit before binding;
+            // service character limits and the 32 KiB total request cap still apply.
+            options.ValueLengthLimit = 16 * 1024;
             options.MultipartBodyLengthLimit = RequestProtectionOptions.MaximumUploadBodyBytes;
         });
         services.AddOptions<RequestProtectionOptions>().BindConfiguration("RequestProtection")

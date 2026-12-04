@@ -1,0 +1,16 @@
+@page "/events/{eventId:guid}/contact/{personId:guid}"
+@model KSEMatch.Web.Pages.People.ContactModel
+@{ ViewData["Title"] = "Continue to Slack"; }
+<section class="flow-section"><div class="container narrow-container"><a class="back-link" asp-page="/Events/Details" asp-route-id="@Model.EventId">Back to event</a><div class="flow-card">
+    <p class="eyebrow">CONTINUE IN SLACK</p><h1>Contact @Model.DisplayName</h1>
+    <p>Choose how to open Slack. No message is sent automatically.</p>
+    <div class="button-row">
+    @if (Model.AppUrl is not null)
+    { <a class="button" href="@Model.AppUrl" rel="noreferrer">Open in Slack app</a> }
+    <a class="button button-secondary" href="@Model.WebUrl" rel="noreferrer">Open Slack profile on web</a>
+    </div>
+    @if (Model.AppUrl is not null)
+    { <p class="caption">The app link opens a conversation with this person in the KSE workspace. Allow your browser to open Slack if prompted. If the app does not open, use the web profile link.</p> }
+    <p>Slack member ID: <strong>@Model.MemberId</strong></p>
+    <p class="caption">You need access to the KSE workspace. Member IDs are provided by users; contact the project team if a profile is incorrect.</p>
+</div></div></section>

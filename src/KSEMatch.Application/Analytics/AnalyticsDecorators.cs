@@ -5,6 +5,9 @@ namespace KSEMatch.Application.Analytics;
 
 public sealed class AnalyticsEventFlowService(IEventFlowService inner, IProductAnalytics analytics, TimeProvider clock) : IEventFlowService
 {
+    public Task<string?> ContactUrlAsync(Guid actorId, Guid eventId, Guid personId, CancellationToken ct = default)
+        => inner.ContactUrlAsync(actorId, eventId, personId, ct);
+
     public async Task<InterestChangeResult> SetInterestAsync(Guid actorId, Guid eventId, bool interested, CancellationToken ct = default)
     {
         var result = await inner.SetInterestAsync(actorId, eventId, interested, ct);

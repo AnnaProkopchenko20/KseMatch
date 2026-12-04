@@ -15,6 +15,7 @@ In Render, select the existing service, open Environment, and add the following.
 | DataProtection__PrivateKeyPemBase64 | Entire production ksematch-session.key.pem.base64 file |
 | DataProtection__CertificatePassword | Password chosen for the production certificate |
 | EventFlow__SlackWorkspaceUrl | Confirmed https://WORKSPACE.slack.com origin |
+| EventFlow__SlackWorkspaceId | Optional real KSE workspace ID beginning with T; enables the explicit Open in Slack app link |
 
 Connection format (replace placeholders privately):
 

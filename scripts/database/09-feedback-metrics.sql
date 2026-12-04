@@ -3,6 +3,7 @@
 -- Eligibility is a user/event combination, not a verified pair or group.
 -- as_of controls event eligibility. Run at the declared cutoff and save the
 -- aggregate snapshot; overwritten older feedback revisions are not reconstructible.
+-- Missing end: feedback opens after the start's Kyiv calendar day, not at start.
 WITH settings AS (
     SELECT now() AS as_of, ARRAY[]::uuid[] AS excluded_user_ids
 ), participants AS (
@@ -17,7 +18,9 @@ WITH settings AS (
     CROSS JOIN settings s
     WHERE NOT u."IsDisabled" AND NOT (u."Id" = ANY(s.excluded_user_ids))
       AND e."IsPublished" AND NOT e."IsCancelled"
-      AND (e."EndsAt" <= s.as_of OR e."OutcomeConfirmedEndedAt" <= s.as_of)
+      AND (e."EndsAt" <= s.as_of OR e."OutcomeConfirmedEndedAt" <= s.as_of
+           OR (e."EndsAt" IS NULL AND e."StartsAt" <
+               (date_trunc('day', s.as_of AT TIME ZONE 'Europe/Kyiv') AT TIME ZONE 'Europe/Kyiv')))
 ), latest AS (
     SELECT e.*, c."FeedbackSubmittedAt", c."AttendanceOutcome", c."ExperienceRating", c."HelpfulnessRating"
     FROM eligible e

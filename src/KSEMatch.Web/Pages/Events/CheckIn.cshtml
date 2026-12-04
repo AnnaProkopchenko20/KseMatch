@@ -14,7 +14,7 @@
         { <p class="notice">This event was cancelled. Post-event feedback is unavailable.</p> }
         else
         {
-        <form method="post" class="flow-form feedback-form" aria-describedby="feedback-privacy">
+        <form method="post" accept-charset="UTF-8" class="flow-form feedback-form" aria-describedby="feedback-privacy">
             <input type="hidden" name="FinalFeedback" value="@(Model.FinalAvailable ? "true" : "false")" />
             <input asp-for="Revision" type="hidden" /><input asp-for="RequestId" type="hidden" />
             <label asp-for="Contacted">Did you make or receive contact through KSEMatch?</label>

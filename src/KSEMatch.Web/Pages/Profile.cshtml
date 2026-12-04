@@ -4,7 +4,7 @@
 <section class="flow-section"><div class="container narrow-container"><a class="back-link" asp-page="/Events/Index">Back to events</a><div class="flow-card">
     <p class="eyebrow">YOUR COMMUNITY PROFILE</p><h1>Let people find you.</h1><p>Only signed-in KSE members can see your published name and Slack contact. Your Google email stays private.</p>
     @if (Model.Error is not null) { <p class="notice validation-message" role="alert">@Model.Error</p> }
-    <form method="post" class="flow-form">
+    <form method="post" accept-charset="UTF-8" class="flow-form">
         <input asp-for="ForPosting" type="hidden" />
         @if (Model.ForPosting) { <p class="notice">Publish your name and Slack contact so people can reach you about your plan. Saving takes you to the posting form.</p> }
         <label asp-for="DisplayName">Display name</label><input asp-for="DisplayName" maxlength="80" required autocomplete="nickname" />

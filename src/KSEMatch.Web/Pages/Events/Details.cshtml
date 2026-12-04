@@ -9,6 +9,8 @@
             <div><p class="eyebrow">@(Model.Event.IsCancelled ? "CANCELLED EVENT" : "COMMUNITY EVENT")</p><h1>@Model.Event.Title</h1></div>
             @if (!string.IsNullOrWhiteSpace(Model.Event.ImagePath)) { <img class="detail-cover" src="@Model.Event.ImagePath" alt="Event announcement" /> }
         </header>
+        @if (Model.CanCheckIn && Model.FeedbackOpen)
+        { <section class="event-feedback-callout"><div><h3>How did it go?</h3><p>Tell us what happened, even if you did not go or did not find company.</p></div><a class="button" asp-page="/Events/CheckIn" asp-route-id="@Model.Event.Id">Give or update feedback</a></section> }
         <dl class="event-facts"><div><dt>When</dt><dd>@(Model.Event.CreatorId is not null && Model.Event.StartsAt is null ? "Decide together" : EventDisplay.Schedule(Model.Event.StartsAt, Model.Event.EndsAt))</dd></div><div><dt>Where</dt><dd>@EventDisplay.Location(Model.Event.Location)</dd></div></dl>
         <section class="event-description-section" aria-labelledby="about-event"><h2 id="about-event">About this event</h2><p class="event-description">@(string.IsNullOrWhiteSpace(Model.Event.Description) ? "More details will be added soon." : Model.Event.Description)</p></section>
         @if (!string.IsNullOrWhiteSpace(Model.Event.ImagePath)) { <a class="text-link" href="@Model.Event.ImagePath">Open full announcement image</a> }
@@ -44,12 +46,7 @@
         }
         </ul>
         <p class="caption">Slack contacts are provided by members. A contact click does not send a message.</p>
-        @if (Model.CanCheckIn)
-        {
-            if (Model.FeedbackOpen)
-            { <section class="event-feedback-callout"><h3>How did it go?</h3><p>Tell us what happened, even if you did not go or did not find company.</p><a class="button" asp-page="/Events/CheckIn" asp-route-id="@Model.Event.Id">Give or update feedback</a></section> }
-            else
-            { <a class="text-link" asp-page="/Events/CheckIn" asp-route-id="@Model.Event.Id">Update plans &#8594;</a> }
-        }
+        @if (Model.CanCheckIn && !Model.FeedbackOpen)
+        { <a class="text-link" asp-page="/Events/CheckIn" asp-route-id="@Model.Event.Id">Update plans &#8594;</a> }
     </aside></div>
 </div></section>

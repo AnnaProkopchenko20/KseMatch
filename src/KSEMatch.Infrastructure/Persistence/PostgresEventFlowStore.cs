@@ -67,15 +67,42 @@ public sealed partial class PostgresEventFlowStore(KseMatchDbContext db) : IEven
         await transaction.CommitAsync(ct);
     }
 
-    public async Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default) =>
-        await db.Events.AsNoTracking().Where(e => e.IsPublished &&
+    public async Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default,
+        EventFilters? filters = null)
+    {
+        var events = db.Events.AsNoTracking().Where(e => e.IsPublished &&
             (e.CreatorId == null || db.Users.Any(u => u.Id == e.CreatorId && u.IsPublished && !u.IsDisabled)) && (past
                 ? (e.OutcomeConfirmedEndedAt ?? e.EndsAt ?? e.StartsAt) <= now
-                : (e.OutcomeConfirmedEndedAt ?? e.EndsAt ?? e.StartsAt) == null || (e.OutcomeConfirmedEndedAt ?? e.EndsAt ?? e.StartsAt) > now))
+                : (e.OutcomeConfirmedEndedAt ?? e.EndsAt ?? e.StartsAt) == null || (e.OutcomeConfirmedEndedAt ?? e.EndsAt ?? e.StartsAt) > now));
+        if (filters?.Search is { Length: > 0 } search)
+        {
+            var pattern = LiteralContainsPattern(search);
+            events = events.Where(e => EF.Functions.ILike(e.Title, pattern, "!") ||
+                EF.Functions.ILike(e.Description, pattern, "!") || EF.Functions.ILike(e.Location, pattern, "!"));
+        }
+        if (filters?.Place is { Length: > 0 } place)
+        {
+            var pattern = LiteralContainsPattern(place);
+            events = events.Where(e => EF.Functions.ILike(e.Location, pattern, "!"));
+        }
+        if (filters?.Category is { } category)
+            events = events.Where(e => e.Category == category);
+        if (filters?.Person is { Length: > 0 } person)
+        {
+            var pattern = LiteralContainsPattern(person);
+            events = events.Where(e => db.Interests.Any(i => i.EventId == e.Id && i.IsActive &&
+                db.Users.Any(u => u.Id == i.UserId && u.IsPublished && !u.IsDisabled &&
+                    EF.Functions.ILike(u.DisplayName, pattern, "!"))));
+        }
+        return await events
             .OrderBy(e => e.StartsAt == null).ThenBy(e => e.StartsAt).ThenBy(e => e.Title).Select(e => new EventSummary(e,
                 db.Interests.Count(i => i.EventId == e.Id && i.IsActive && db.Users.Any(u => u.Id == i.UserId && u.IsPublished && !u.IsDisabled)),
                 db.Interests.Any(i => i.UserId == userId && i.EventId == e.Id && i.IsActive)))
             .ToListAsync(ct);
+    }
+
+    private static string LiteralContainsPattern(string text) =>
+        "%" + text.Replace("!", "!!").Replace("%", "!%").Replace("_", "!_") + "%";
 
     public Task<CommunityEvent?> GetEventAsync(Guid eventId, CancellationToken ct = default) =>
         db.Events.AsNoTracking().SingleOrDefaultAsync(x => x.Id == eventId, ct);

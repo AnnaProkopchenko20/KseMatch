@@ -1,7 +1,8 @@
 namespace KSEMatch.Application.Models;
 
 public sealed record PostInput(string Title, string Description, string Location, DateTimeOffset? StartsAt,
-    DateTimeOffset? EndsAt, string SourceUrl, bool RemovePoster, int ExpectedRevision, bool? Interested = null);
+    DateTimeOffset? EndsAt, string SourceUrl, bool RemovePoster, int ExpectedRevision, bool? Interested = null,
+    EventCategory? Category = null);
 public sealed record ProcessedPoster(byte[] Content, string ContentType, int Width, int Height);
 public sealed class EventPoster
 {

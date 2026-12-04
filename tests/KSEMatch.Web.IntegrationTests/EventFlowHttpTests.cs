@@ -57,6 +57,40 @@ public sealed class EventFlowHttpTests
     }
 
     [Fact]
+    public async Task EventSearchCombinesFiltersAndUsesOnlyVisibleInterestedPeople()
+    {
+        var store = Sample();
+        var match = store.Events.Values.Single();
+        match.Title = "Riverside skate";
+        match.Description = "Skating for beginners";
+        match.Location = "River Mall";
+        match.Category = EventCategory.SportsAndRecreation;
+        var hiddenPersonEvent = new CommunityEvent
+        {
+            Id = Guid.NewGuid(), Title = "Second skating session", Location = match.Location,
+            Category = match.Category, IsPublished = true
+        };
+        store.Events.Add(hiddenPersonEvent.Id, hiddenPersonEvent);
+        var visible = new UserAccount { Id = Guid.NewGuid(), DisplayName = "Marta", IsPublished = true };
+        var hidden = new UserAccount { Id = Guid.NewGuid(), DisplayName = "Marta Hidden" };
+        store.Users.Add(visible.Id, visible);
+        store.Users.Add(hidden.Id, hidden);
+        store.Interests.Add((visible.Id, match.Id), new() { UserId = visible.Id, EventId = match.Id, IsActive = true });
+        store.Interests.Add((hidden.Id, hiddenPersonEvent.Id), new() { UserId = hidden.Id, EventId = hiddenPersonEvent.Id, IsActive = true });
+        using var factory = new LoginWebFactory { EventStore = store };
+        using var browser = factory.Browser();
+        await LoginFlowTests.CompleteLogin(factory, browser);
+
+        var html = await browser.GetStringAsync("/events?search=SKATING&place=river&category=3&person=marta");
+        Assert.Contains("1 event found", html);
+        Assert.Contains(match.Title, html);
+        Assert.DoesNotContain(hiddenPersonEvent.Title, html);
+        Assert.Contains("Clear search and filters", html);
+        Assert.Contains("No events match your search", await browser.GetStringAsync("/events?person=Marta%20Hidden"));
+        Assert.Contains("No events match your search", await browser.GetStringAsync("/events?past=true&search=skating"));
+    }
+
+    [Fact]
     public async Task EventListExposesWholeCardDestinationAndScannableScheduleAndVenue()
     {
         var store = Sample(); var item = store.Events.Values.Single();

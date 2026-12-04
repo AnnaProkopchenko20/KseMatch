@@ -62,13 +62,20 @@ public sealed class MemoryEventFlowStore : IEventFlowStore, ICommunityPostStore
         foreach (var key in FeedbackPrompts.Keys.Where(k => k.Item1 == id).ToArray()) FeedbackPrompts.Remove(key);
         Usage.RemoveAll(x => x.UserId == id); return Task.CompletedTask;
     }
-    public Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default) =>
+    public Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default,
+        EventFilters? filters = null) =>
         Task.FromResult<IReadOnlyList<EventSummary>>(Events.Values.Where(x => x.IsPublished &&
             (x.CreatorId == null || (Users.TryGetValue(x.CreatorId.Value, out var host) && host.IsPublished && !host.IsDisabled)) && (past
                 ? (x.OutcomeConfirmedEndedAt ?? x.EndsAt ?? x.StartsAt) <= now
                 : (x.OutcomeConfirmedEndedAt ?? x.EndsAt ?? x.StartsAt) == null || (x.OutcomeConfirmedEndedAt ?? x.EndsAt ?? x.StartsAt) > now))
+            .Where(x => filters?.Search is not { Length: > 0 } search || Contains(x.Title, search) || Contains(x.Description, search) || Contains(x.Location, search))
+            .Where(x => filters?.Place is not { Length: > 0 } place || Contains(x.Location, place))
+            .Where(x => filters?.Category is not { } category || x.Category == category)
+            .Where(x => filters?.Person is not { Length: > 0 } person || Interests.Values.Any(i => i.EventId == x.Id && i.IsActive &&
+                Users.TryGetValue(i.UserId, out var user) && user.IsPublished && !user.IsDisabled && Contains(user.DisplayName, person)))
             .OrderBy(x => x.StartsAt == null).ThenBy(x => x.StartsAt).ThenBy(x => x.Title).Select(x => new EventSummary(x, Interests.Values.Count(i => i.EventId == x.Id && i.IsActive && Users[i.UserId].IsPublished && !Users[i.UserId].IsDisabled),
                 Interests.GetValueOrDefault((userId, x.Id))?.IsActive == true)).ToArray());
+    private static bool Contains(string value, string text) => value.Contains(text, StringComparison.OrdinalIgnoreCase);
     public Task<CommunityEvent?> GetEventAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Events.GetValueOrDefault(id));
     public Task<IReadOnlyList<PublicProfile>> InterestedPeopleAsync(Guid id, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<PublicProfile>>(Interests.Values.Where(x => x.EventId == id && x.IsActive)

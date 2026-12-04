@@ -29,6 +29,7 @@ public sealed class CommunityPostService(IEventFlowStore events, ICommunityPostS
         var source = input.SourceUrl?.Trim() ?? "";
         if (title.Length is < 3 or > 200 || title.Any(char.IsControl)) return PostResult.Invalid("Use a title between 3 and 200 characters.");
         if (description.Length is < 1 or > 4000) return PostResult.Invalid("Describe your plan in up to 4000 characters.");
+        if (input.Category is { } category && !Enum.IsDefined(category)) return PostResult.Invalid("Choose an interest from the list.");
         if (location.Length > 300 || location.Any(char.IsControl)) return PostResult.Invalid("Keep the location within 300 characters.");
         if (source.Length > 2000 || (source.Length > 0 && (!Uri.TryCreate(source, UriKind.Absolute, out var link) || link.Scheme != "https" || !string.IsNullOrEmpty(link.UserInfo))))
             return PostResult.Invalid("Use a full HTTPS information or registration link, or leave it blank.");
@@ -45,7 +46,7 @@ public sealed class CommunityPostService(IEventFlowStore events, ICommunityPostS
         }
         var saved = await posts.SavePostAsync(new()
         {
-            Id = postId, CreatorId = actorId, Title = title, Description = description,
+            Id = postId, CreatorId = actorId, Title = title, Description = description, Category = input.Category,
             Location = location.Length == 0 ? "Decide together" : location, SourceUrl = source,
             StartsAt = input.StartsAt?.ToUniversalTime(), EndsAt = input.EndsAt?.ToUniversalTime(), IsPublished = true,
             CreatedAt = existing?.CreatedAt ?? now, UpdatedAt = now, Revision = input.ExpectedRevision + 1

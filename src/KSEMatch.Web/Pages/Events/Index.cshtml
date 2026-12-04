@@ -1,6 +1,11 @@
 @page "/events"
+@using KSEMatch.Application.Models
 @model KSEMatch.Web.Pages.Events.IndexModel
-@{ ViewData["Title"] = Model.Past ? "Past events" : "Events"; }
+@{
+    ViewData["Title"] = Model.Past ? "Past events" : "Events";
+    var categories = Html.GetEnumSelectList<EventCategory>().ToArray();
+    var currentFilters = Model.FilterRoute(Model.Past, Model.AllFeedback);
+}
 <section class="flow-section"><div class="container">
     <div class="flow-heading">
         <div><p class="eyebrow">KSE COMMUNITY</p><h1>@(Model.Past ? "Past events" : "Find your next event")</h1><p>Find something worth going to. Meet someone to go with.</p></div>
@@ -14,7 +19,7 @@
             <p class="feedback-nudge-event">@firstPending.Title</p>
             <p id="feedback-nudge-description">Did you go, and did you find company? Even if you did not attend, your answer helps us test KSEMatch.</p>
             <a class="button feedback-nudge-primary" asp-page="/Events/CheckIn" asp-route-id="@firstPending.Id">Give feedback</a>
-            <form method="post" asp-page-handler="Snooze" asp-route-past="@Model.Past" asp-route-allFeedback="@Model.AllFeedback" data-feedback-later><input type="hidden" name="eventId" value="@firstPending.Id" /><button class="button button-secondary">Later (24 hours)</button></form>
+            <form method="post" asp-page-handler="Snooze" asp-all-route-data="currentFilters" data-feedback-later><input type="hidden" name="eventId" value="@firstPending.Id" /><button class="button button-secondary">Later (24 hours)</button></form>
             <p class="caption">Your answers are private to the project team. Ratings and comments are optional.</p>
         </dialog>
         <section class="feedback-reminders" id="feedback-reminders" aria-labelledby="feedback-heading">
@@ -26,26 +31,45 @@
                 <article class="feedback-prompt"><h3>@item.Title</h3><p>Did you find company? Tell us what happened.</p>
                     <a class="button" asp-page="/Events/CheckIn" asp-route-id="@item.Id">Give feedback</a>
                     <div class="feedback-prompt-actions">
-                        <form method="post" asp-page-handler="Snooze" asp-route-past="@Model.Past" asp-route-allFeedback="@Model.AllFeedback"><input type="hidden" name="eventId" value="@item.Id" /><button class="button button-secondary button-small">Later (24 hours)</button></form>
-                        <form method="post" asp-page-handler="Dismiss" asp-route-past="@Model.Past" asp-route-allFeedback="@Model.AllFeedback"><input type="hidden" name="eventId" value="@item.Id" /><button class="button button-secondary button-small">Dismiss</button></form>
+                        <form method="post" asp-page-handler="Snooze" asp-all-route-data="currentFilters"><input type="hidden" name="eventId" value="@item.Id" /><button class="button button-secondary button-small">Later (24 hours)</button></form>
+                        <form method="post" asp-page-handler="Dismiss" asp-all-route-data="currentFilters"><input type="hidden" name="eventId" value="@item.Id" /><button class="button button-secondary button-small">Dismiss</button></form>
                     </div>
                 </article>
             }
             </div>
             @if (!Model.AllFeedback && Model.PendingFeedback.Count > 3)
-            { <a class="text-link" asp-page="/Events/Index" asp-route-past="@Model.Past" asp-route-allFeedback="true">See all @Model.PendingFeedback.Count pending feedback forms</a> }
+            { <a class="text-link" asp-page="/Events/Index" asp-all-route-data="Model.FilterRoute(Model.Past, true)">See all @Model.PendingFeedback.Count pending feedback forms</a> }
         </section>
     }
     <nav class="flow-tabs" aria-label="Event dates">
-        <a class="@(Model.Past ? "" : "selected")" asp-page="/Events/Index" aria-current="@(Model.Past ? null : "page")">Upcoming</a>
-        <a class="@(Model.Past ? "selected" : "")" asp-page="/Events/Index" asp-route-past="true" aria-current="@(Model.Past ? "page" : null)" id="past-events-link">Past events &amp; feedback</a>
+        <a class="@(Model.Past ? "" : "selected")" asp-page="/Events/Index" asp-all-route-data="Model.FilterRoute(false, Model.AllFeedback)" aria-current="@(Model.Past ? null : "page")">Upcoming</a>
+        <a class="@(Model.Past ? "selected" : "")" asp-page="/Events/Index" asp-all-route-data="Model.FilterRoute(true, Model.AllFeedback)" aria-current="@(Model.Past ? "page" : null)" id="past-events-link">Past events &amp; feedback</a>
     </nav>
+    <form method="get" asp-page="/Events/Index" class="event-filters" role="search" aria-label="Find events">
+        @if (Model.Past) { <input name="past" type="hidden" value="true" /> }
+        @if (Model.AllFeedback) { <input name="allFeedback" type="hidden" value="true" /> }
+        <label asp-for="Search">Search events</label>
+        <div class="event-search-row">
+            <input asp-for="Search" type="search" maxlength="@IndexModel.FilterTextLimit" placeholder="Title, description or place" />
+            <button class="button" type="submit">Search</button>
+        </div>
+        <details class="event-filter-options" open="@(Model.Place is not null || Model.Category is not null || Model.Person is not null)">
+            <summary>Filters</summary>
+            <div class="event-filter-fields">
+                <div><label asp-for="Place">Place</label><input asp-for="Place" type="search" maxlength="@IndexModel.FilterTextLimit" placeholder="e.g. Obolon or online" /></div>
+                <div><label asp-for="Category">Interest</label><select asp-for="Category" asp-items="categories"><option value="">All interests</option></select></div>
+                <div><label asp-for="Person">Interested person</label><input asp-for="Person" type="search" maxlength="@IndexModel.FilterTextLimit" placeholder="Display name" /></div>
+            </div>
+        </details>
+        @if (Model.HasFilters)
+        { <a class="text-link event-filter-clear" asp-page="/Events/Index" asp-route-past="@(Model.Past ? "true" : null)" asp-route-allFeedback="@(Model.AllFeedback ? "true" : null)">Clear search and filters</a> }
+    </form>
     @if (TempData["Notice"] is string notice) { <p class="notice" role="status">@notice</p> }
     @if (Model.OfferTour)
     {
-        <aside class="tour-welcome"><div><strong>Find company or share a plan.</strong><p>New here? Get acquainted in five quick steps.</p></div><button type="button" class="button" data-tour-start hidden>Show me around</button><form method="post" asp-page-handler="TourSeen"><button class="button button-secondary">Skip</button></form></aside>
+        <aside class="tour-welcome"><div><strong>Find company or share a plan.</strong><p>New here? Get acquainted in five quick steps.</p></div><button type="button" class="button" data-tour-start hidden>Show me around</button><form method="post" asp-page-handler="TourSeen" asp-all-route-data="currentFilters"><button class="button button-secondary">Skip</button></form></aside>
     }
-    <form method="post" asp-page-handler="TourSeen" data-tour-seen hidden></form>
+    <form method="post" asp-page-handler="TourSeen" asp-all-route-data="currentFilters" data-tour-seen hidden></form>
     <dialog class="app-tour" id="app-tour" aria-labelledby="tour-title" aria-describedby="tour-description" data-auto-start="@(Model.Tour ? "true" : "false")">
         <p class="eyebrow" data-tour-progress>GET ACQUAINTED</p><h2 id="tour-title"></h2><p id="tour-description"></p>
         <div class="tour-feedback-preview" data-tour-feedback-preview hidden>
@@ -55,7 +79,13 @@
         </div>
         <p class="caption" data-tour-status role="status"></p><div class="button-row"><button type="button" class="button button-secondary" data-tour-back>Back</button><button type="button" class="button" data-tour-next>Next</button><button type="button" class="button button-secondary" data-tour-skip>Skip tour</button><button type="button" class="button button-secondary" data-tour-close hidden>Close for now</button></div>
     </dialog>
-    @if (Model.Events.Count == 0)
+    @if (Model.HasFilters)
+    {
+        <p class="event-filter-results" role="status">@(Model.Events.Count == 1 ? "1 event found" : $"{Model.Events.Count} events found")</p>
+    }
+    @if (Model.Events.Count == 0 && Model.HasFilters)
+    { <div class="empty-card"><h2>No events match your search.</h2><p>Try a different term or clear a filter.</p></div> }
+    else if (Model.Events.Count == 0)
     { <div class="empty-card"><h2>@(Model.Past ? "No past events yet." : "No upcoming events yet.")</h2><p>Have something in mind? Post an event and find company.</p></div> }
     <div class="event-grid" id="event-list">
     @foreach (var entry in Model.Events)
@@ -65,6 +95,8 @@
             <div class="event-card-heading">
                 <p class="event-status @(entry.Event.IsCancelled ? "status-cancelled" : entry.IsInterested ? "status-interested" : "")">@(entry.Event.IsCancelled ? "Cancelled" : entry.IsInterested ? "You're interested" : entry.Event.CreatorId == Model.CurrentUserId ? "Your plan" : entry.Event.CreatorId is not null ? "Community plan" : "Community event")</p>
                 <h2 id="@titleId">@entry.Event.Title</h2>
+                @if (entry.Event.Category is { } category)
+                { <p class="caption">@categories.FirstOrDefault(option => option.Value == ((int)category).ToString(System.Globalization.CultureInfo.InvariantCulture))?.Text</p> }
             </div>
             @if (!string.IsNullOrWhiteSpace(entry.Event.ImagePath))
             { <div class="event-card-media"><img class="event-cover" src="@entry.Event.ImagePath" alt="" loading="lazy" /></div> }

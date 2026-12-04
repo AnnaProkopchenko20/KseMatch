@@ -13,7 +13,8 @@ public interface IEventFlowStore
     Task DeleteUserAsync(Guid userId, CancellationToken ct = default);
     // Queue external cleanup and delete the local account in the same transaction.
     Task DeleteUserWithAnalyticsCleanupAsync(Guid userId, DateTimeOffset now, CancellationToken ct = default);
-    Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default);
+    Task<IReadOnlyList<EventSummary>> ListEventsAsync(Guid userId, bool past, DateTimeOffset now, CancellationToken ct = default,
+        EventFilters? filters = null);
     Task<CommunityEvent?> GetEventAsync(Guid eventId, CancellationToken ct = default);
     Task<IReadOnlyList<PublicProfile>> InterestedPeopleAsync(Guid eventId, CancellationToken ct = default);
     Task<bool> HasInterestAsync(Guid userId, Guid eventId, bool activeOnly, CancellationToken ct = default);

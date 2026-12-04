@@ -95,6 +95,8 @@ Before deploying date-only event display, apply [migration 13](scripts/database/
 
 Before deploying the Slack account code, apply [migration 14](scripts/database/14-slack-accounts.sql) as the database owner, even if Slack connection will stay disabled. To enable it, register a Slack app with the redirect `https://ksematch.onrender.com/signin-slack` and obtain workspace approval if required. Set `Authentication__Slack__ClientId`, `Authentication__Slack__ClientSecret`, `EventFlow__SlackWorkspaceId`, and `EventFlow__SlackWorkspaceUrl` in Render. Keep the client secret in Render. Slack connection uses the OpenID identity scopes `openid` and `email`. It requests no bot permissions. Users sign in with Google and link Slack in My profile using the same verified KSE email. Check that connecting Slack on a phone returns to KSEMatch and that a linked Google account retains its posts and event history.
 
+Before deploying event search and filters, apply [migration 15](scripts/database/15-event-categories.sql) as the database owner. It adds optional interest categories, classifies the existing curated events, and grants the runtime role permission to save the category on member posts.
+
 To regenerate migration SQL after an intentional model change:
 
 ```powershell

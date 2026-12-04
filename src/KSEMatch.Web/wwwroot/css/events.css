@@ -17,6 +17,16 @@
 .profile-slack .text-link { margin:0; }
 .flow-form .profile-slack .button { margin:0; align-self:center; }
 .post-date-time .field-validation-error { display:block; margin-top:5px; }
+.event-filters { display:grid; gap:14px; margin-bottom:20px; padding:16px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+.event-search-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; }
+.event-filter-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:12px; }
+.event-filters label { display:block; font-weight:600; font-size:.9rem; }
+.event-filter-fields label { margin-bottom:6px; }
+.event-filters input:not([type=hidden]),.event-filters select { width:100%; min-width:0; min-height:44px; border:1px solid #9aa9bf; border-radius:8px; padding:8px 10px; background:#fff; color:var(--ink); font:inherit; }
+.event-filter-options summary { color:var(--blue); font-weight:600; cursor:pointer; }
+.event-filter-clear { margin:0; justify-self:start; }
+.event-filter-results { margin:0 0 12px; color:var(--muted); font-size:.9rem; }
+@media(max-width:600px) { .event-filter-fields { grid-template-columns:1fr; } }
 .main-nav { flex-wrap:wrap; }
 .community-shell .button { border-radius:10px; }
 .community-shell .site-footer { background:#fcfdff; border-top:1px solid #e7eaf3; }

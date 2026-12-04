@@ -30,6 +30,12 @@ CREATE POLICY event_edit ON ksematch."Events" FOR UPDATE TO ksematch_app USING (
 REVOKE INSERT, UPDATE, DELETE ON ksematch."Events" FROM ksematch_app;
 GRANT INSERT ("Id", "CreatorId", "Title", "Description", "Location", "SourceUrl", "ImagePath", "StartsAt", "EndsAt", "IsPublished", "IsCancelled", "CreatedAt", "UpdatedAt", "Revision") ON ksematch."Events" TO ksematch_app;
 GRANT UPDATE ("Title", "Description", "Location", "SourceUrl", "ImagePath", "StartsAt", "EndsAt", "IsCancelled", "OutcomeConfirmedEndedAt", "UpdatedAt", "Revision") ON ksematch."Events" TO ksematch_app;
+DO $grant$
+BEGIN
+    IF EXISTS (SELECT FROM information_schema.columns WHERE table_schema = 'ksematch' AND table_name = 'Events' AND column_name = 'Category') THEN
+        GRANT INSERT ("Category"), UPDATE ("Category") ON ksematch."Events" TO ksematch_app;
+    END IF;
+END $grant$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ksematch."EventPosters" TO ksematch_app;
 COMMIT;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ksematch."Users", ksematch."Interests", ksematch."CheckIns", ksematch."UsageEvents" TO ksematch_app;

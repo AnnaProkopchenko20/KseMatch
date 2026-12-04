@@ -11,6 +11,7 @@ public sealed class EditModel : EventPageModel
     [BindProperty] public int Revision { get; set; }
     [BindProperty] public string Title { get; set; } = "";
     [BindProperty] public string Description { get; set; } = "";
+    [BindProperty] public EventCategory? Category { get; set; }
     [BindProperty] public string? Location { get; set; }
     [BindProperty] public string? SourceUrl { get; set; }
     [BindProperty] public bool DecideTime { get; set; } = true;
@@ -34,6 +35,7 @@ public sealed class EditModel : EventPageModel
             var item = await Store.GetEventAsync(postId, ct);
             if (item?.CreatorId != ActorId) return NotFound();
             PostId = item.Id; Revision = item.Revision; Title = item.Title; Description = item.Description;
+            Category = item.Category;
             Location = item.Location == "Decide together" ? "" : item.Location; SourceUrl = item.SourceUrl;
             var start = Local(item.StartsAt); var end = Local(item.EndsAt);
             StartDate = start is { } s ? DateOnly.FromDateTime(s) : null; StartTime = start?.ToString("HH:mm", CultureInfo.InvariantCulture);
@@ -70,7 +72,7 @@ public sealed class EditModel : EventPageModel
         { Error = "Choose a non-empty JPEG, PNG or WebP image up to 5 MB."; return Page(); }
         await using var input = Poster?.OpenReadStream();
         var result = await HttpContext.RequestServices.GetRequiredService<ICommunityPostService>().SaveAsync(ActorId, PostId,
-            new(Title, Description, Location ?? "", start, end, SourceUrl ?? "", RemovePoster, Revision, JoinAsInterested), input, ct);
+            new(Title, Description, Location ?? "", start, end, SourceUrl ?? "", RemovePoster, Revision, JoinAsInterested, Category), input, ct);
         if (!result.Success) { Error = result.Error; return Page(); }
         TempData["Notice"] = Revision == 0 ? "Your plan is published. People can express interest and contact you." : "Your plan was updated.";
         return RedirectToPage("/Events/Details", new { id = PostId });

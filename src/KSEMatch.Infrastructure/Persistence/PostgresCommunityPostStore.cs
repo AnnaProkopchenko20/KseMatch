@@ -11,14 +11,14 @@ public sealed class PostgresCommunityPostStore(KseMatchDbContext db) : ICommunit
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var imagePath = poster is null ? "" : $"/events/{value.Id:D}/poster?v={value.Revision}";
         var changed = await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO ksematch."Events" ("Id", "CreatorId", "Title", "Description", "Location", "SourceUrl", "ImagePath", "StartsAt", "EndsAt",
+            INSERT INTO ksematch."Events" ("Id", "CreatorId", "Title", "Description", "Category", "Location", "SourceUrl", "ImagePath", "StartsAt", "EndsAt",
                 "IsPublished", "IsCancelled", "CreatedAt", "UpdatedAt", "Revision")
-            SELECT {value.Id}, {value.CreatorId}, {value.Title}, {value.Description}, {value.Location}, {value.SourceUrl}, {imagePath}, {value.StartsAt}, {value.EndsAt},
+            SELECT {value.Id}, {value.CreatorId}, {value.Title}, {value.Description}, {(int?)value.Category}, {value.Location}, {value.SourceUrl}, {imagePath}, {value.StartsAt}, {value.EndsAt},
                 true, false, {value.CreatedAt}, {value.UpdatedAt}, 1
             FROM ksematch."Users" u
             WHERE u."Id" = {value.CreatorId} AND u."IsPublished" AND NOT u."IsDisabled"
               AND ({expectedRevision} = 0 OR EXISTS (SELECT 1 FROM ksematch."Events" e WHERE e."Id" = {value.Id} AND e."CreatorId" = u."Id"))
-            ON CONFLICT ("Id") DO UPDATE SET "Title" = EXCLUDED."Title", "Description" = EXCLUDED."Description", "Location" = EXCLUDED."Location",
+            ON CONFLICT ("Id") DO UPDATE SET "Title" = EXCLUDED."Title", "Description" = EXCLUDED."Description", "Category" = EXCLUDED."Category", "Location" = EXCLUDED."Location",
               "SourceUrl" = EXCLUDED."SourceUrl", "StartsAt" = EXCLUDED."StartsAt", "EndsAt" = EXCLUDED."EndsAt", "UpdatedAt" = EXCLUDED."UpdatedAt",
               "Revision" = "Events"."Revision" + 1,
               "ImagePath" = CASE WHEN {poster != null} THEN EXCLUDED."ImagePath" WHEN {removePoster} THEN '' ELSE "Events"."ImagePath" END

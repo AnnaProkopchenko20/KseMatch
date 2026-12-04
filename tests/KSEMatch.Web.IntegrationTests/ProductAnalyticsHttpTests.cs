@@ -51,7 +51,7 @@ public sealed class ProductAnalyticsHttpTests
         using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser);
         Assert.Null(factory.Services.GetService(typeof(PostHog.IPostHogClient)));
         var actor = Assert.Single(store.Users.Values);
-        var token = await LoginFlowTests.AntiforgeryToken(browser, "/account");
+        var token = await LoginFlowTests.AntiforgeryToken(browser, "/profile");
         var deleted = await browser.PostAsync("/account?handler=Delete", new FormUrlEncodedContent(new Dictionary<string, string>
         { ["confirmation"] = "DELETE", ["__RequestVerificationToken"] = token }));
         Assert.Equal(HttpStatusCode.Redirect, deleted.StatusCode);

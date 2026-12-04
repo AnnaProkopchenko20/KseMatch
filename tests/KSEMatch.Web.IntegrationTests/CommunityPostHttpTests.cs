@@ -38,6 +38,31 @@ public sealed class CommunityPostHttpTests
         Assert.Contains("multipart/form-data", html); Assert.Contains("data-poster-input", html);
     }
 
+    [Theory]
+    [InlineData("18.30", "20:00", "StartTime", "start")]
+    [InlineData("18:30", "8pm", "EndTime", "end")]
+    public async Task InvalidEventTimesShowAnErrorByTheRelevantField(string start, string end, string field, string label)
+    {
+        var store = new MemoryEventFlowStore();
+        using var factory = new LoginWebFactory { EventStore = store };
+        using var browser = factory.Browser();
+        await LoginFlowTests.CompleteLogin(factory, browser, savedSlack: "U012ABCDEF");
+        await Publish(browser);
+        var values = Values(Guid.NewGuid());
+        var date = factory.Clock.GetUtcNow().AddDays(2).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        values["DecideTime"] = "false";
+        values["StartDate"] = values["EndDate"] = date;
+        values["StartTime"] = start;
+        values["EndTime"] = end;
+
+        var response = await Form(browser, "/events/new", values);
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Matches($"""<span[^>]*data-valmsg-for="{field}"[^>]*>Enter the {label} time in 24-hour format, for example 18:30\.</span>""", html);
+        Assert.Empty(store.Events);
+    }
+
     [Fact]
     public async Task MultipartPosterIsOptimizedPrivateAndPreservedUntilRemoved()
     {

@@ -7,27 +7,36 @@
     @if (Model.SlackNotice is { } notice) { <p class="notice" role="status">@notice</p> }
     @if (Model.CanConnectSlack && !Model.SlackConnected)
     {
-        <form method="post" asp-page-handler="ConnectSlack">
+        <form method="post" asp-page-handler="ConnectSlack" id="profile-connect-slack">
             <input name="ForPosting" value="@Model.ForPosting" type="hidden" />
-            <button class="button button-secondary" type="submit">Connect Slack</button>
         </form>
-    }
-    else if (!Model.SlackConnected)
-    {
-        <p class="notice">Slack connection is currently unavailable.</p>
     }
     <form method="post" accept-charset="UTF-8" class="flow-form">
         <input asp-for="ForPosting" type="hidden" />
         @if (Model.ForPosting) { <p class="notice">Publish your name and Slack contact so people can reach you about your plan. Saving takes you to the posting form.</p> }
         <label asp-for="DisplayName">Display name</label><input asp-for="DisplayName" maxlength="80" required autocomplete="nickname" />
-        @if (Model.SlackConnected)
-        {
-            <p class="caption">KSE Slack connected.</p>
-        }
-        @if (Model.SlackUrl is not null) { <a class="text-link" href="@Model.SlackUrl" rel="noreferrer">Preview my Slack profile ↗</a> }
+        <div class="profile-slack">
+            <div>
+                <h2>Slack contact</h2>
+                @if (Model.SlackConnected) { <p class="caption">KSE Slack connected.</p> }
+                else if (Model.CanConnectSlack) { <p class="caption">Connect your KSE Slack account so people can reach you about events.</p> }
+                else { <p class="caption">Slack connection is currently unavailable.</p> }
+            </div>
+            @if (Model.CanConnectSlack && !Model.SlackConnected)
+            {
+                <button class="button button-secondary" type="submit" form="profile-connect-slack">Connect Slack</button>
+            }
+            else if (Model.SlackUrl is { } slackUrl)
+            {
+                <a class="text-link" href="@slackUrl" rel="noreferrer">Preview my Slack profile ↗</a>
+            }
+        </div>
         <label class="checkbox-row"><input asp-for="Publish" /> <span>Make my name and Slack contact visible to signed-in KSE members. Joining an event also adds me to its interested list.</span></label>
         <p class="caption">Unchecking this and saving hides your profile and your posts, and withdraws your active event interests. Publishing again makes your posts visible again.</p>
         <button class="button" type="submit">Save profile</button>
     </form>
-    <a class="text-link" asp-page="/Account">Account, session controls &amp; deletion →</a>
+</div>
+<div class="flow-card profile-account" id="account" aria-labelledby="account-heading">
+    <h2 id="account-heading">Account settings</h2>
+    <partial name="_AccountControls" />
 </div></div></section>

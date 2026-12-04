@@ -22,6 +22,9 @@ public sealed class KseMatchDbContext(DbContextOptions<KseMatchDbContext> option
         {
             b.ToTable("Users"); b.HasKey(x => x.Id);
             b.HasIndex(x => new { x.GoogleIssuer, x.GoogleSubject }).IsUnique();
+            b.HasIndex(x => new { x.SlackTeamId, x.VerifiedSlackMemberId }).IsUnique();
+            b.Property(x => x.SlackTeamId).HasMaxLength(32);
+            b.Property(x => x.VerifiedSlackMemberId).HasMaxLength(32);
             b.Property(x => x.GoogleIssuer).HasMaxLength(255);
             b.Property(x => x.GoogleSubject).HasMaxLength(255);
             b.Property(x => x.DisplayName).HasMaxLength(80);

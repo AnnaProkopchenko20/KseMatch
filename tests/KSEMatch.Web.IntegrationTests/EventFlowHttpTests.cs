@@ -69,9 +69,12 @@ public sealed class EventFlowHttpTests
         Assert.DoesNotContain("second@kse.org.ua", html); Assert.DoesNotContain("GoogleSubject", html);
         var peer = store.Users.Values.Single(x => x.GoogleSubject == "second");
         var contact = await Post(a, path, "?handler=Contact", new() { ["personId"] = peer.Id.ToString(), ["url"] = "https://attacker.com" });
-        Assert.Equal($"/events/{item.Id}/contact/{peer.Id}", contact.Headers.Location!.OriginalString);
+        Assert.Equal($"/people/{peer.Id}?eventId={item.Id}", contact.Headers.Location!.OriginalString);
         var handoff = await a.GetStringAsync(contact.Headers.Location);
         Assert.Contains("https://example-kse.slack.com/team/U112ABCDEF", handoff);
+        Assert.DoesNotContain(store.Usage, x => x.Action == "contact_attempt");
+        var handoffPath = contact.Headers.Location.OriginalString;
+        Assert.Equal(HttpStatusCode.NoContent, (await Post(a, handoffPath, "&handler=Contact")).StatusCode);
         Assert.Single(store.Usage, x => x.Action == "contact_attempt");
         Assert.Empty(store.CheckIns);
         await Post(b, path, "?handler=Interest", new() { ["interested"] = "false" });
@@ -128,9 +131,9 @@ public sealed class EventFlowHttpTests
         store.Users.Add(peer.Id, peer);
         store.Interests[(peer.Id, item.Id)] = new() { UserId = peer.Id, EventId = item.Id, IsActive = true };
         var profile = await browser.GetStringAsync($"/people/{peer.Id}?eventId={item.Id}");
-        Assert.Contains("Continue to Slack", profile);
+        Assert.Contains("Open on web", profile);
         var contact = await Post(browser, path, "?handler=Contact", new() { ["personId"] = peer.Id.ToString() });
-        Assert.Equal($"/events/{item.Id}/contact/{peer.Id}", contact.Headers.Location!.OriginalString);
+        Assert.Equal($"/people/{peer.Id}?eventId={item.Id}", contact.Headers.Location!.OriginalString);
         Assert.Contains("https://example-kse.slack.com/team/W012ABCDEF", await browser.GetStringAsync(contact.Headers.Location));
         if (missingEnd)
         {

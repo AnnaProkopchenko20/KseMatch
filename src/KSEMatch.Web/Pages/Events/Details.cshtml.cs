@@ -39,10 +39,9 @@ public sealed class DetailsModel : EventPageModel
     public async Task<IActionResult> OnPostContactAsync(Guid id, Guid personId, CancellationToken ct)
     {
         if (RequireDatabase() is { } unavailable) return unavailable;
-        var url = await HttpContext.RequestServices.GetRequiredService<IEventFlowService>().ContactAsync(ActorId, id, personId, ct);
-        // Keep the POST redirect on our origin. The next page provides explicit
-        // app/web anchors, so opening a native protocol remains a user gesture.
-        return url is null ? NotFound() : RedirectToPage("/People/Contact", new { eventId = id, personId });
+        // Older cached event forms still reach the single contact page.
+        var url = await HttpContext.RequestServices.GetRequiredService<IEventFlowService>().ContactUrlAsync(ActorId, id, personId, ct);
+        return url is null ? NotFound() : RedirectToPage("/People/Details", new { id = personId, eventId = id });
     }
 
     private async Task<IActionResult?> LoadAsync(Guid id, CancellationToken ct)

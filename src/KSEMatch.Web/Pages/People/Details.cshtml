@@ -1,10 +1,37 @@
 @page "/people/{id:guid}"
 @model KSEMatch.Web.Pages.People.DetailsModel
-@{ ViewData["Title"] = "Community profile"; }
-<section class="flow-section"><div class="container narrow-container"><a class="back-link" asp-page="/Events/Index">Back to events</a><div class="flow-card"><p class="eyebrow">KSE COMMUNITY MEMBER</p><h1>@Model.Profile.DisplayName</h1><p>This member has chosen to share their name and Slack contact with signed-in KSE members.</p><p>Slack member ID: <strong>@Model.Profile.SlackMemberId</strong></p>
-@if (Model.IsOwnProfile)
-{ <a class="text-link" asp-page="/Profile">This is your profile. Edit it here →</a> }
-else if (Model.EventId is { } eventId && Model.SlackUrl is not null)
-{ <div class="button-row"><form method="post" asp-page="/Events/Details" asp-page-handler="Contact" asp-route-id="@eventId"><input type="hidden" name="personId" value="@Model.Profile.Id" /><button class="button">Continue to Slack</button></form><a class="button button-secondary" asp-page="/Events/Details" asp-route-id="@eventId">Back to event</a></div> }
-else { <p class="caption">Use this person's active event listing to open a contact handoff.</p> }
-<p class="caption">Slack contact ownership is self-reported. Opening a profile does not send a message.</p></div></div></section>
+@{ ViewData["Title"] = "Contact " + Model.Profile.DisplayName; }
+<section class="flow-section contact-section"><div class="container">
+    <article class="contact-card" aria-labelledby="contact-name">
+        <div class="contact-avatar" aria-hidden="true">@Model.Initial</div>
+        <p class="contact-eyebrow">KSE COMMUNITY</p>
+        <h1 id="contact-name">@Model.Profile.DisplayName</h1>
+        @if (Model.SlackUrl is not null && Model.EventId is { } eventId)
+        {
+            <p class="contact-intro">Connect on Slack.</p>
+            <div class="contact-actions">
+                @if (Model.SlackAppUrl is not null)
+                {
+                    <a class="button contact-action" href="@Model.SlackAppUrl" rel="noreferrer" data-contact-link>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" /></svg>
+                        <span>Open in Slack app</span><span aria-hidden="true">&#8599;</span>
+                    </a>
+                }
+                <a class="button @(Model.SlackAppUrl is null ? "" : "button-secondary") contact-action" href="@Model.SlackUrl" rel="noreferrer" data-contact-link>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18m-9-9c4 4 4 14 0 18m0-18c-4 4-4 14 0 18" /></svg>
+                    <span>Open on web</span><span aria-hidden="true">&#8599;</span>
+                </a>
+            </div>
+            <form method="post" asp-page-handler="Contact" asp-route-id="@Model.Profile.Id" asp-route-eventId="@eventId" data-contact-track hidden></form>
+            <p class="contact-note">No message is sent automatically.</p>
+        }
+        else if (Model.IsOwnProfile)
+        { <p class="contact-intro">This is your community profile.</p><a class="button contact-edit" asp-page="/Profile">Edit my profile</a> }
+        else
+        { <p class="contact-intro">Contact is available through an active event.</p> }
+        @if (Model.EventId is { } returnEventId)
+        { <a class="contact-back" asp-page="/Events/Details" asp-route-id="@returnEventId"><span aria-hidden="true">&#8592;</span> Back to event</a> }
+        else
+        { <a class="contact-back" asp-page="/Events/Index"><span aria-hidden="true">&#8592;</span> Back to events</a> }
+    </article>
+</div></section>

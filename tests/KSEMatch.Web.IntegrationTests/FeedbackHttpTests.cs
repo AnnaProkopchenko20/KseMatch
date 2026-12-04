@@ -83,6 +83,29 @@ public sealed class FeedbackHttpTests
     }
 
     [Fact]
+    public async Task DueFeedbackIsProminentWithOptionalNudgeAndAnExplicitTourPreview()
+    {
+        var store = new MemoryEventFlowStore(); var item = EndedEvent(); store.Events[item.Id] = item;
+        using var factory = new LoginWebFactory { EventStore = store }; using var browser = factory.Browser();
+        await LoginFlowTests.CompleteLogin(factory, browser); var actor = Assert.Single(store.Users.Values);
+        var html = await browser.GetStringAsync("/events");
+        Assert.DoesNotContain("id=\"feedback-nudge\"", html);
+        Assert.Contains("data-tour-feedback-preview", html); // The preview exists even before participation.
+        store.Interests[(actor.Id, item.Id)] = new() { UserId = actor.Id, EventId = item.Id };
+        html = await browser.GetStringAsync("/events");
+        Assert.Contains("id=\"feedback-nudge\"", html);
+        Assert.Contains("data-auto-start=\"true\"", Regex.Match(html, "<dialog class=\"feedback-nudge\"[^>]*>").Value);
+        Assert.True(html.IndexOf("id=\"feedback-reminders\"", StringComparison.Ordinal) < html.IndexOf("<nav class=\"flow-tabs\"", StringComparison.Ordinal));
+        Assert.Contains("1 awaiting feedback", html);
+        Assert.Empty(store.CheckIns); Assert.Empty(store.FeedbackPrompts);
+        var tour = await browser.GetStringAsync("/events?tour=true");
+        Assert.Contains("data-auto-start=\"false\"", Regex.Match(tour, "<dialog class=\"feedback-nudge\"[^>]*>").Value);
+        var details = await browser.GetStringAsync($"/events/{item.Id}");
+        Assert.Contains("class=\"event-feedback-callout\"", details);
+        Assert.Contains("Give or update feedback", details);
+    }
+
+    [Fact]
     public async Task FinalFeedbackRejectsEarlyEventsAndOutsiders()
     {
         var store = new MemoryEventFlowStore(); var item = EndedEvent(); item.EndsAt = null;

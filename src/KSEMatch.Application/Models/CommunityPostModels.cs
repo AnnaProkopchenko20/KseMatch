@@ -1,7 +1,7 @@
 namespace KSEMatch.Application.Models;
 
 public sealed record PostInput(string Title, string Description, string Location, DateTimeOffset? StartsAt,
-    DateTimeOffset? EndsAt, string SourceUrl, bool RemovePoster, int ExpectedRevision);
+    DateTimeOffset? EndsAt, string SourceUrl, bool RemovePoster, int ExpectedRevision, bool? Interested = null);
 public sealed record ProcessedPoster(byte[] Content, string ContentType, int Width, int Height);
 public sealed class EventPoster
 {
@@ -13,7 +13,8 @@ public sealed class EventPoster
 }
 public sealed record PosterResult(ProcessedPoster? Poster, string? Error = null);
 public enum PostAction { Cancel, Finish }
-public sealed record PostResult(bool Success, bool Changed, int Revision = 0, string? Error = null)
+public sealed record PostWriteResult(bool Saved, bool? InterestChangedTo = null);
+public sealed record PostResult(bool Success, bool Changed, int Revision = 0, string? Error = null, bool? InterestChangedTo = null)
 {
     public static PostResult Invalid(string error) => new(false, false, Error: error);
 }

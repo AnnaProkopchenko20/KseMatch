@@ -41,7 +41,7 @@ public sealed class AnalyticsCheckInService(ICheckInService inner, IProductAnaly
         var result = await inner.SaveAsync(actorId, eventId, input, ct);
         if (result.Success && input.Contacted is { } contacted)
             analytics.TryCapture(new(ProductEvent.CheckInSaved, actorId, clock.GetUtcNow(), eventId,
-                Answers: new(contacted, input.Agreed, input.AttendedTogether, input.Helped)));
+                Answers: new(contacted, contacted ? input.Agreed : null, input.AttendedTogether, input.Helped)));
         return result;
     }
 }
@@ -69,7 +69,11 @@ public sealed class AnalyticsCommunityPostService(ICommunityPostService inner, I
     {
         var result = await inner.SaveAsync(actorId, postId, input, poster, ct);
         if (result.Success && result.Changed)
+        {
             analytics.TryCapture(new(input.ExpectedRevision == 0 ? ProductEvent.PostPublished : ProductEvent.PostUpdated, actorId, clock.GetUtcNow(), postId));
+            if (result.InterestChangedTo is { } interested)
+                analytics.TryCapture(new(interested ? ProductEvent.InterestJoined : ProductEvent.InterestWithdrawn, actorId, clock.GetUtcNow(), postId));
+        }
         return result;
     }
     public async Task<PostResult> ActAsync(Guid actorId, Guid postId, PostAction action, int revision, CancellationToken ct = default)

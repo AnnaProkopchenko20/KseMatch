@@ -89,13 +89,13 @@ public sealed class MemoryEventFlowStore : IEventFlowStore, ICommunityPostStore
         return true;
     }
     public Task<bool> IsFeedbackParticipantAsync(Guid userId, Guid eventId, CancellationToken ct = default) =>
-        Task.FromResult(Events.GetValueOrDefault(eventId)?.CreatorId == userId || Interests.ContainsKey((userId, eventId)) || Usage.Any(x => x.UserId == userId && x.EventId == eventId && x.Action == "contact_attempt"));
+        Task.FromResult(Interests.ContainsKey((userId, eventId)) || Usage.Any(x => x.UserId == userId && x.EventId == eventId && x.Action == "contact_attempt"));
     public Task<IReadOnlyList<CommunityEvent>> PendingFeedbackAsync(Guid userId, DateTimeOffset now, CancellationToken ct = default)
     {
         CheckAvailable();
         return Task.FromResult<IReadOnlyList<CommunityEvent>>(Events.Values.Where(e => e.IsPublished && !e.IsCancelled &&
             (e.EndsAt <= now || e.OutcomeConfirmedEndedAt <= now) &&
-            (e.CreatorId == userId || Interests.ContainsKey((userId, e.Id)) || Usage.Any(u => u.UserId == userId && u.EventId == e.Id && u.Action == "contact_attempt")) &&
+            (Interests.ContainsKey((userId, e.Id)) || Usage.Any(u => u.UserId == userId && u.EventId == e.Id && u.Action == "contact_attempt")) &&
             CheckIns.GetValueOrDefault((userId, e.Id))?.FeedbackSubmittedAt is null &&
             !(FeedbackPrompts.TryGetValue((userId, e.Id), out var p) && (p.DismissedAt != null || p.SnoozedUntil > now)))
             .OrderByDescending(e => e.OutcomeConfirmedEndedAt ?? e.EndsAt).ThenBy(e => e.Id).ToArray());
@@ -120,18 +120,21 @@ public sealed class MemoryEventFlowStore : IEventFlowStore, ICommunityPostStore
         value.DismissedAt = FeedbackPrompts.GetValueOrDefault((value.UserId, value.EventId))?.DismissedAt ?? value.DismissedAt;
         FeedbackPrompts[(value.UserId, value.EventId)] = value; return Task.CompletedTask;
     }
-    public Task<bool> SavePostAsync(CommunityEvent value, int expectedRevision, ProcessedPoster? poster, bool removePoster, CancellationToken ct = default)
+    public async Task<PostWriteResult> SavePostAsync(CommunityEvent value, int expectedRevision, ProcessedPoster? poster, bool removePoster, CancellationToken ct = default, bool? creatorInterested = null)
     {
         CheckAvailable();
         var previous = Events.GetValueOrDefault(value.Id);
-        if (previous is not null && (previous.CreatorId != value.CreatorId || previous.Revision != expectedRevision)) return Task.FromResult(false);
-        if (previous is null && expectedRevision != 0) return Task.FromResult(false);
+        if (previous is not null && (previous.CreatorId != value.CreatorId || previous.Revision != expectedRevision)) return new(false);
+        if (previous is null && expectedRevision != 0) return new(false);
         value.ImagePath = poster is not null ? $"/events/{value.Id:D}/poster?v={value.Revision}" : removePoster ? "" : previous?.ImagePath ?? "";
         value.CreatedAt = previous?.CreatedAt ?? value.CreatedAt;
         Events[value.Id] = value;
         if (poster is not null) Posters[value.Id] = new() { EventId = value.Id, Content = poster.Content, ContentType = poster.ContentType, Width = poster.Width, Height = poster.Height };
         else if (removePoster) Posters.Remove(value.Id);
-        return Task.FromResult(true);
+        bool? interestChanged = null;
+        if (creatorInterested is { } wantsToGo && await SetInterestAsync(value.CreatorId!.Value, value.Id, wantsToGo, value.UpdatedAt!.Value, ct))
+            interestChanged = wantsToGo;
+        return new(true, interestChanged);
     }
     public Task<bool> ActOnPostAsync(Guid actorId, Guid postId, PostAction action, int revision, DateTimeOffset now, CancellationToken ct = default)
     {

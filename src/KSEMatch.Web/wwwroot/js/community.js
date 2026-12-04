@@ -3,22 +3,74 @@
   const file = document.querySelector('[data-poster-input]');
   const preview = document.querySelector('[data-poster-preview]');
   if (file && preview) {
+    const zone = document.querySelector('[data-poster-zone]');
+    const status = document.querySelector('[data-poster-status]');
+    const clear = document.querySelector('[data-poster-clear]');
+    const remove = document.querySelector('#RemovePoster');
     const original = preview.getAttribute('src');
     let blob;
-    file.addEventListener('change', () => {
+    const error = chosen => !chosen.size ? 'Choose a non-empty image.'
+      : chosen.size > 5 * 1024 * 1024 ? 'Choose an image up to 5 MB.'
+      : !['image/jpeg', 'image/png', 'image/webp'].includes(chosen.type) && !/\.(jpe?g|png|webp)$/i.test(chosen.name)
+        ? 'Choose a JPEG, PNG or WebP image.' : '';
+    const render = () => {
       if (blob) URL.revokeObjectURL(blob);
+      blob = undefined;
       const chosen = file.files[0];
-      file.setCustomValidity(chosen && chosen.size > 5 * 1024 * 1024 ? 'Choose an image up to 5 MB.' : '');
-      if (chosen && chosen.size <= 5 * 1024 * 1024) {
+      const message = chosen ? error(chosen) : '';
+      file.setCustomValidity(message);
+      if (status) status.textContent = message || (chosen ? `Selected: ${chosen.name}` : remove?.checked ? 'Poster will be removed when you save.' : '');
+      if (chosen && !message) {
         blob = URL.createObjectURL(chosen);
         preview.src = blob;
         preview.hidden = false;
       } else {
-        if (original) preview.src = original;
+        if (original && !remove?.checked) preview.src = original;
         else preview.removeAttribute('src');
-        preview.hidden = !original;
+        preview.hidden = !original || !!remove?.checked;
       }
+      if (clear) clear.hidden = !chosen && preview.hidden;
+    };
+    const select = files => {
+      if (files.length !== 1 || error(files[0])) {
+        if (status) status.textContent = files.length !== 1 ? 'Choose one image at a time.' : error(files[0]);
+        return;
+      }
+      try {
+        const transfer = new DataTransfer();
+        transfer.items.add(files[0]);
+        file.files = transfer.files;
+        file.dispatchEvent(new Event('change', { bubbles: true }));
+      } catch {
+        if (status) status.textContent = 'This browser cannot attach that image directly. Use Choose file instead.';
+      }
+    };
+    file.addEventListener('change', () => {
+      if (file.files.length && remove) remove.checked = false;
+      render();
     });
+    remove?.addEventListener('change', () => { if (remove.checked) file.value = ''; render(); });
+    clear?.addEventListener('click', () => { file.value = ''; if (remove) remove.checked = true; render(); });
+    zone?.addEventListener('dragover', event => { event.preventDefault(); zone.classList.add('drag-active'); });
+    zone?.addEventListener('dragleave', event => { if (!zone.contains(event.relatedTarget)) zone.classList.remove('drag-active'); });
+    zone?.addEventListener('drop', event => {
+      event.preventDefault(); zone.classList.remove('drag-active');
+      const files = Array.from(event.dataTransfer?.files || []);
+      if (files.length) select(files);
+      else if (status) status.textContent = 'Drop an image file here. Image links are not uploaded.';
+    });
+    file.closest('form')?.addEventListener('paste', event => {
+      const files = Array.from(event.clipboardData?.files || []);
+      if (!files.length) return; // Ordinary text paste is left intact.
+      event.preventDefault(); select(files);
+    });
+    render();
+  }
+  const contacted = document.querySelector('#Contacted');
+  const followup = document.querySelector('.contact-followup');
+  if (contacted && followup) {
+    const sync = () => { followup.disabled = contacted.value !== 'true'; };
+    contacted.addEventListener('change', sync); sync();
   }
   const decide = document.querySelector('#DecideTime');
   const times = document.querySelector('.post-times');

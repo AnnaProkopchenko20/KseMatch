@@ -49,8 +49,9 @@ public sealed class CommunityPostService(IEventFlowStore events, ICommunityPostS
             Location = location.Length == 0 ? "Decide together" : location, SourceUrl = source,
             StartsAt = input.StartsAt?.ToUniversalTime(), EndsAt = input.EndsAt?.ToUniversalTime(), IsPublished = true,
             CreatedAt = existing?.CreatedAt ?? now, UpdatedAt = now, Revision = input.ExpectedRevision + 1
-        }, input.ExpectedRevision, processed, input.RemovePoster, ct);
-        return saved ? new(true, true, input.ExpectedRevision + 1) : PostResult.Invalid("The post changed or your profile is no longer published. Reload and try again.");
+        }, input.ExpectedRevision, processed, input.RemovePoster, ct, input.Interested);
+        return saved.Saved ? new(true, true, input.ExpectedRevision + 1, InterestChangedTo: saved.InterestChangedTo)
+            : PostResult.Invalid("The post changed or your profile is no longer published. Reload and try again.");
     }
 
     public async Task<PostResult> ActAsync(Guid actorId, Guid postId, PostAction action, int revision, CancellationToken ct = default)

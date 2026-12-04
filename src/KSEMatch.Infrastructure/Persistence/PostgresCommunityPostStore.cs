@@ -6,7 +6,7 @@ namespace KSEMatch.Infrastructure.Persistence;
 
 public sealed class PostgresCommunityPostStore(KseMatchDbContext db) : ICommunityPostStore
 {
-    public async Task<bool> SavePostAsync(CommunityEvent value, int expectedRevision, ProcessedPoster? poster, bool removePoster, CancellationToken ct = default)
+    public async Task<PostWriteResult> SavePostAsync(CommunityEvent value, int expectedRevision, ProcessedPoster? poster, bool removePoster, CancellationToken ct = default, bool? creatorInterested = null)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var imagePath = poster is null ? "" : $"/events/{value.Id:D}/poster?v={value.Revision}";
@@ -27,7 +27,7 @@ public sealed class PostgresCommunityPostStore(KseMatchDbContext db) : ICommunit
               AND ("Events"."EndsAt" IS NULL OR "Events"."EndsAt" > {value.UpdatedAt})
               AND ("Events"."OutcomeConfirmedEndedAt" IS NULL OR "Events"."OutcomeConfirmedEndedAt" > {value.UpdatedAt})
             """, ct);
-        if (changed == 0) { await tx.RollbackAsync(ct); return false; }
+        if (changed == 0) { await tx.RollbackAsync(ct); return new(false); }
         if (poster is not null)
             await db.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO ksematch."EventPosters" ("EventId", "Content", "ContentType", "Width", "Height")
@@ -35,7 +35,29 @@ public sealed class PostgresCommunityPostStore(KseMatchDbContext db) : ICommunit
                 ON CONFLICT ("EventId") DO UPDATE SET "Content" = EXCLUDED."Content", "ContentType" = EXCLUDED."ContentType", "Width" = EXCLUDED."Width", "Height" = EXCLUDED."Height"
                 """, ct);
         else if (removePoster) await db.EventPosters.Where(x => x.EventId == value.Id).ExecuteDeleteAsync(ct);
-        await tx.CommitAsync(ct); return true;
+        bool? interestChanged = null;
+        if (creatorInterested is { } wantsToGo)
+        {
+            // The post, optional poster and author's explicit interest commit together.
+            var interestWrites = wantsToGo
+                ? await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO ksematch."Interests" ("UserId", "EventId", "IsActive", "JoinedAt")
+                    VALUES ({value.CreatorId}, {value.Id}, true, {value.UpdatedAt})
+                    ON CONFLICT ("UserId", "EventId") DO UPDATE SET "IsActive" = true WHERE NOT "Interests"."IsActive"
+                    """, ct)
+                : await db.Interests.Where(i => i.UserId == value.CreatorId && i.EventId == value.Id && i.IsActive)
+                    .ExecuteUpdateAsync(s => s.SetProperty(i => i.IsActive, false), ct);
+            if (interestWrites > 0)
+            {
+                interestChanged = wantsToGo;
+                var action = wantsToGo ? "interest_joined" : "interest_withdrawn";
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO ksematch."UsageEvents" ("Id", "UserId", "EventId", "Action", "OccurredAt")
+                    VALUES ({Guid.NewGuid()}, {value.CreatorId}, {value.Id}, {action}, {value.UpdatedAt})
+                    """, ct);
+            }
+        }
+        await tx.CommitAsync(ct); return new(true, interestChanged);
     }
 
     public async Task<bool> ActOnPostAsync(Guid actorId, Guid postId, PostAction action, int revision, DateTimeOffset now, CancellationToken ct = default)

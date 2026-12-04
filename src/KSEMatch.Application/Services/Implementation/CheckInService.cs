@@ -21,8 +21,13 @@ public sealed class CheckInService(IEventFlowStore store, TimeProvider clock) : 
             if (input.FirstContactDate is null || input.FirstContactDate < earliest || input.FirstContactDate > today)
                 return FlowResult.Invalid("Enter the first contact date between when you started looking and today.");
         }
-        else if (input.FirstContactDate is not null || input.Agreed == true || input.AttendedTogether == true || input.Helped == true)
-            return FlowResult.Invalid("Contact is required before reporting an agreement or attending together.");
+        else
+        {
+            // Hidden contact fields can retain values after Yes -> No, including without JS.
+            input = input with { FirstContactDate = null, Agreed = null };
+            if (input.AttendedTogether == true || input.Helped == true)
+                return FlowResult.Invalid("Contact is required before reporting an agreement or attending together.");
+        }
         if (input.AttendedTogether == true && input.Agreed != true)
             return FlowResult.Invalid("An agreement is required before reporting that you attended together.");
         if (input.AttendedTogether is not null && (item.EndsAt is null || item.EndsAt > clock.GetUtcNow()))

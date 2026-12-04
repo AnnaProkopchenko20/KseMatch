@@ -44,6 +44,11 @@ public sealed class CheckInModel : EventPageModel
     {
         if (await LoadAsync(id, ct) is { } unavailable) return unavailable;
         if (Event.IsCancelled) return BadRequest();
+        if (Contacted == false)
+        {
+            FirstContactDate = null; Agreed = null;
+            ModelState.Remove(nameof(FirstContactDate)); ModelState.Remove(nameof(Agreed));
+        }
         if (!ModelState.IsValid) { Error = "Please check your answers and date."; return Page(); }
         if (FinalFeedback)
         {

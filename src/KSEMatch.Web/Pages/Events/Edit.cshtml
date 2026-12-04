@@ -13,16 +13,25 @@
     <label asp-for="Description">Tell people about the plan</label><textarea asp-for="Description" rows="5" maxlength="4000" required placeholder="What is it, who might enjoy it, and what should people know?"></textarea>
     <label class="checkbox-row"><input asp-for="DecideTime" /><span>Decide the time together</span></label>
     <fieldset class="post-times"><legend>When? (Kyiv time)</legend>
-        <label asp-for="StartLocal">Start</label><input asp-for="StartLocal" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
-        <label asp-for="EndLocal">End (optional)</label><input asp-for="EndLocal" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+        <div class="post-date-time"><div><label asp-for="StartDate">Start date</label><input asp-for="StartDate" type="date" asp-format="{0:yyyy-MM-dd}" /></div><div><label asp-for="StartTime">Start time (24-hour)</label><input asp-for="StartTime" type="text" placeholder="18:30" maxlength="5" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" aria-describedby="time-format-hint" /></div></div>
+        <div class="post-date-time"><div><label asp-for="EndDate">End date (optional)</label><input asp-for="EndDate" type="date" asp-format="{0:yyyy-MM-dd}" /></div><div><label asp-for="EndTime">End time (24-hour)</label><input asp-for="EndTime" type="text" placeholder="20:00" maxlength="5" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" aria-describedby="time-format-hint" /></div></div>
+        <p class="caption" id="time-format-hint">Use HH:mm: 09:00, 18:30 or 23:45. All times are in Kyiv time.</p>
         <p class="caption">An end time lets us offer feedback afterward. You can also mark your plan finished from My posts.</p>
     </fieldset>
     <label asp-for="Location">Where? (optional)</label><input asp-for="Location" maxlength="300" placeholder="Place, online, or decide together" />
     <label asp-for="SourceUrl">Information / registration link (optional)</label><input asp-for="SourceUrl" type="url" maxlength="2000" placeholder="https://…" />
-    <label asp-for="Poster">Announcement or poster (optional)</label><input asp-for="Poster" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="poster-hint" data-poster-input />
-    <p class="caption" id="poster-hint">JPEG, PNG or WebP, up to 5 MB. We optimize it for display. Keep the important details in the readable fields above too.</p>
+    <label asp-for="Poster">Announcement or poster (optional)</label>
+    <div class="poster-dropzone" tabindex="0" role="group" aria-label="Upload or paste a poster" aria-describedby="poster-hint" data-poster-zone>
+        <p><strong>Drop an image here</strong> or choose a file below.</p><p class="caption">You can also paste an image with Ctrl+V while filling in this form.</p>
+        <input asp-for="Poster" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="poster-hint poster-status" data-poster-input />
+    </div>
+    <p class="caption" id="poster-hint">One JPEG, PNG or WebP, up to 5 MB and 12 megapixels. We optimize it for display. Keep the important details in the readable fields above too.</p>
+    <p class="caption" id="poster-status" role="status" aria-live="polite" data-poster-status></p>
     <img class="post-preview" src="@(string.IsNullOrEmpty(Model.CurrentPosterPath) ? null : Model.CurrentPosterPath)" alt="Announcement preview" hidden="@string.IsNullOrEmpty(Model.CurrentPosterPath)" data-poster-preview />
     @if (!string.IsNullOrEmpty(Model.CurrentPosterPath)) { <label class="checkbox-row"><input asp-for="RemovePoster" /><span>Remove the current poster</span></label> }
+    <button class="button button-secondary button-small" type="button" data-poster-clear hidden>Remove image</button>
+    <label class="checkbox-row"><input asp-for="JoinAsInterested" /><span>I'm interested in going too</span></label>
+    <p class="caption">Leave this unchecked if you're only sharing an announcement. Checking it adds you to the interested list. You can change your interest later from the plan.</p>
     <p class="caption">Your published name and Slack contact appear as the creator. Arrange the details together; register with the organiser separately when required.</p>
     <button class="button">@(Model.Revision == 0 ? "Publish plan" : "Save changes")</button>
 </form></div></div></section>

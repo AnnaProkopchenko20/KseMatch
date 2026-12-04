@@ -44,7 +44,7 @@ public static class ServiceCollectionExtensions
         });
         services.Configure<FormOptions>(options =>
         {
-            options.ValueCountLimit = 16;
+            options.ValueCountLimit = 24;
             options.KeyLengthLimit = 128;
             options.ValueLengthLimit = 4096;
             options.MultipartBodyLengthLimit = RequestProtectionOptions.MaximumUploadBodyBytes;

@@ -153,7 +153,7 @@ public sealed class EventFlowServiceTests
     [InlineData("missing-date")]
     [InlineData("future-date")]
     [InlineData("before-looking")]
-    [InlineData("no-contact-agreement")]
+    [InlineData("no-contact-attendance")]
     [InlineData("attendance-before-end")]
     [InlineData("attendance-unknown-end")]
     [InlineData("attendance-no-agreement")]
@@ -167,7 +167,7 @@ public sealed class EventFlowServiceTests
             "missing-date" => input with { FirstContactDate = null },
             "future-date" => input with { FirstContactDate = DateOnly.FromDateTime(now.AddDays(1).DateTime) },
             "before-looking" => input with { FirstContactDate = DateOnly.FromDateTime(now.AddDays(-2).DateTime) },
-            "no-contact-agreement" => input with { Contacted = false, FirstContactDate = null, Agreed = true },
+            "no-contact-attendance" => input with { Contacted = false, FirstContactDate = null, Agreed = true, AttendedTogether = true },
             "attendance-before-end" or "attendance-unknown-end" => input with { Agreed = true, AttendedTogether = true },
             "attendance-no-agreement" => input with { Agreed = false, AttendedTogether = true },
             _ => input

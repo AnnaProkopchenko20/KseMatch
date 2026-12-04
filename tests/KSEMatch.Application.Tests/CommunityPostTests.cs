@@ -18,7 +18,7 @@ public sealed class CommunityPostTests
     public CommunityPostTests() { store.Users.Add(owner.Id, owner); }
 
     [Fact]
-    public async Task FlexiblePlanStoresOwnershipAndCanBeFinishedForCreatorFeedback()
+    public async Task SharingDoesNotEnrollCreatorOrAutomaticallyRequestFeedback()
     {
         var id = Guid.NewGuid();
         Assert.True((await Service.SaveAsync(owner.Id, id, Input(), null)).Success);
@@ -27,7 +27,8 @@ public sealed class CommunityPostTests
         Assert.Equal("Decide together", item.Location); Assert.Null(item.StartsAt);
         Assert.Equal(1, item.Revision); Assert.Empty(store.Interests);
         Assert.True((await Service.ActAsync(owner.Id, id, PostAction.Finish, 1)).Success);
-        Assert.Single(await new FeedbackService(store, new FixedClock(now)).PendingAsync(owner.Id));
+        Assert.Empty(await new FeedbackService(store, new FixedClock(now)).PendingAsync(owner.Id));
+        Assert.False(await store.IsFeedbackParticipantAsync(owner.Id, id));
         Assert.False((await Service.SaveAsync(owner.Id, id, Input(2), null)).Success);
     }
 
@@ -124,11 +125,12 @@ public sealed class CommunityPostTests
     }
 
     [Fact]
-    public async Task CreatorIsImmediatelyContactableCannotJoinAndInterestHasNoCapacity()
+    public async Task CreatorIsContactableCanChooseInterestAndInterestHasNoCapacity()
     {
         var id = Guid.NewGuid(); await Service.SaveAsync(owner.Id, id, Input(), null);
         var flow = new EventFlowService(store, settings, new FixedClock(now));
-        Assert.False((await flow.SetInterestAsync(owner.Id, id, true)).Success);
+        Assert.True((await flow.SetInterestAsync(owner.Id, id, true)).Success);
+        Assert.True((await flow.SetInterestAsync(owner.Id, id, false)).Success);
         for (var i = 0; i < 50; i++)
         {
             var peer = new UserAccount { Id = Guid.NewGuid(), IsPublished = true, SlackMemberId = "U112ABCDEF" };
@@ -141,6 +143,31 @@ public sealed class CommunityPostTests
         var actor = store.Users.Keys.Last();
         Assert.Null(await flow.ContactAsync(actor, id, owner.Id));
         Assert.Empty(await store.ListEventsAsync(actor, false, now));
+    }
+
+    [Fact]
+    public async Task CreatorOptInIsRecordedOnceCanBeChangedAndEnablesFeedback()
+    {
+        var id = Guid.NewGuid();
+        Assert.True((await Service.SaveAsync(owner.Id, id, Input() with { Interested = true }, null)).InterestChangedTo);
+        Assert.True(await store.HasInterestAsync(owner.Id, id, true));
+        Assert.Single(await store.InterestedPeopleAsync(id));
+        Assert.Null((await Service.SaveAsync(owner.Id, id, Input(1) with { Interested = true }, null)).InterestChangedTo);
+        Assert.Single(store.Usage, u => u.Action == "interest_joined");
+        Assert.False((await Service.SaveAsync(owner.Id, id, Input(2) with { Interested = false }, null)).InterestChangedTo);
+        Assert.False(await store.HasInterestAsync(owner.Id, id, true));
+        Assert.True(await store.IsFeedbackParticipantAsync(owner.Id, id)); // Previous explicit participation, like other withdrawn users.
+        Assert.True((await Service.ActAsync(owner.Id, id, PostAction.Finish, 3)).Success);
+        Assert.Single(await new FeedbackService(store, new FixedClock(now)).PendingAsync(owner.Id));
+    }
+
+    [Fact]
+    public async Task StalePostEditCannotChangeCreatorInterest()
+    {
+        var id = Guid.NewGuid();
+        await Service.SaveAsync(owner.Id, id, Input() with { Interested = true }, null);
+        Assert.False((await Service.SaveAsync(owner.Id, id, Input() with { Interested = false }, null)).Success);
+        Assert.True(await store.HasInterestAsync(owner.Id, id, true));
     }
 
     private sealed class FixedClock(DateTimeOffset value) : TimeProvider { public override DateTimeOffset GetUtcNow() => value; }

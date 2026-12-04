@@ -13,7 +13,6 @@ public sealed class EventFlowService(IEventFlowStore store, EventFlowSettings se
         if (item is null || !item.IsPublished) return InterestChangeResult.Invalid("This event is unavailable.");
         if (interested)
         {
-            if (item.CreatorId == actorId) return InterestChangeResult.Invalid("You're already the organiser of this plan.");
             if (item.CreatorId is { } creatorId)
             {
                 var creator = await store.GetUserAsync(creatorId, ct);

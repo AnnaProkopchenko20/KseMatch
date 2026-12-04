@@ -4,8 +4,13 @@ namespace KSEMatch.Application.Services.Implementation;
 
 public sealed class FeedbackService(IEventFlowStore store, TimeProvider clock) : IFeedbackService
 {
-    public static bool HasEnded(CommunityEvent item, DateTimeOffset now) =>
+    public static bool HasRecordedEnd(CommunityEvent item, DateTimeOffset now) =>
         item.EndsAt <= now || item.OutcomeConfirmedEndedAt <= now;
+
+    public static bool HasEnded(CommunityEvent item, DateTimeOffset now) =>
+        HasRecordedEnd(item, now) ||
+        // Feedback can open after the start's Kyiv calendar day while the end time remains unknown.
+        (item.EndsAt is null && item.StartsAt < CommunityTime.StartOfDayUtc(now));
     public static bool CanGiveFeedback(CommunityEvent item, DateTimeOffset now) =>
         item.IsPublished && !item.IsCancelled && HasEnded(item, now);
 

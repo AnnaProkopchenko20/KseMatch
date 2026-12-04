@@ -75,4 +75,27 @@ public sealed class UnicodeTextTests
         }
         Assert.Equal(2, store.CheckIns[(actor.Id, item.Id)].FeedbackRevision);
     }
+
+    [Theory]
+    [InlineData("Ї", 1000)]
+    [InlineData("💙", 500)]
+    [InlineData("漢", 1000)]
+    public async Task FullLengthUnicodeFeedbackFitsTheTransportLimit(string unit, int repetitions)
+    {
+        var store = new MemoryEventFlowStore(); var item = new CommunityEvent { Id = Guid.NewGuid(), Title = "Unicode boundary", IsPublished = true,
+            StartsAt = DateTimeOffset.UtcNow.AddHours(-3), EndsAt = DateTimeOffset.UtcNow.AddHours(-1) }; store.Events[item.Id] = item;
+        using var factory = new LoginWebFactory { EventStore = store }; using var browser = factory.Browser();
+        await LoginFlowTests.CompleteLogin(factory, browser); var actor = Assert.Single(store.Users.Values);
+        store.Interests[(actor.Id, item.Id)] = new() { UserId = actor.Id, EventId = item.Id };
+        var path = $"/events/{item.Id}/check-in"; var html = await browser.GetStringAsync(path);
+        string Hidden(string field) => WebUtility.HtmlDecode(Regex.Match(html, "name=\""+field+"\"[^>]*value=\"([^\"]*)\"").Groups[1].Value);
+        var comment = string.Concat(Enumerable.Repeat(unit, repetitions)); Assert.Equal(1000, comment.Length);
+        var result = await browser.PostAsync(path, new FormUrlEncodedContent(new Dictionary<string,string>
+        {
+            ["__RequestVerificationToken"] = LoginFlowTests.ReadRequestToken(html), ["FinalFeedback"] = "true", ["Contacted"] = "false",
+            ["Outcome"] = "1", ["Revision"] = Hidden("Revision"), ["RequestId"] = Hidden("RequestId"), ["ImprovementComment"] = comment
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, result.StatusCode);
+        Assert.Equal(comment, store.CheckIns[(actor.Id, item.Id)].ImprovementComment);
+    }
 }

@@ -87,6 +87,39 @@ public sealed class CommunityPostHttpTests
         Assert.True(item.OutcomeConfirmedEndedAt <= factory.Clock.GetUtcNow());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OwnerCanMarkStartOnlyPostFinishedEvenAfterFeedbackAutomaticallyOpens(bool previousDay)
+    {
+        var store = new MemoryEventFlowStore();
+        using var factory = new LoginWebFactory { EventStore = store };
+        using var browser = factory.Browser();
+        await LoginFlowTests.CompleteLogin(factory, browser);
+        await Publish(browser);
+        var now = factory.Clock.GetUtcNow();
+        var today = CommunityTime.StartOfDayUtc(now);
+        var actor = Assert.Single(store.Users.Values);
+        var item = new CommunityEvent
+        {
+            Id = Guid.NewGuid(), Title = "Start-only meetup", CreatorId = actor.Id, IsPublished = true, Revision = 1,
+            StartsAt = previousDay ? today.AddMinutes(-1) : today
+        };
+        store.Events[item.Id] = item;
+        store.Interests[(actor.Id, item.Id)] = new() { UserId = actor.Id, EventId = item.Id, IsActive = true };
+        var details = $"/events/{item.Id}";
+        Assert.Equal(previousDay, (await browser.GetStringAsync(details)).Contains("Give or update feedback"));
+        Assert.Contains(">Mark finished<", await browser.GetStringAsync("/events/mine"));
+
+        var response = await Form(browser, "/events/mine", new() { ["id"] = item.Id.ToString(), ["revision"] = "1" }, "?handler=Finish");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(now, item.OutcomeConfirmedEndedAt);
+        Assert.Null(item.EndsAt);
+        Assert.DoesNotContain(">Mark finished<", await browser.GetStringAsync("/events/mine"));
+        Assert.Contains("Give or update feedback", await browser.GetStringAsync(details));
+    }
+
     [Fact]
     public async Task TourDismissalPersistsPerAccountAndRequiresCsrfButCanBeReopened()
     {

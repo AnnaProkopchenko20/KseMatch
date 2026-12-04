@@ -1,5 +1,6 @@
 using KSEMatch.Application.Models;
 using KSEMatch.Application.Services;
+using KSEMatch.Application.Services.Implementation;
 
 namespace KSEMatch.TestSupport;
 
@@ -94,11 +95,11 @@ public sealed class MemoryEventFlowStore : IEventFlowStore, ICommunityPostStore
     {
         CheckAvailable();
         return Task.FromResult<IReadOnlyList<CommunityEvent>>(Events.Values.Where(e => e.IsPublished && !e.IsCancelled &&
-            (e.EndsAt <= now || e.OutcomeConfirmedEndedAt <= now) &&
+                FeedbackService.HasEnded(e, now) &&
             (Interests.ContainsKey((userId, e.Id)) || Usage.Any(u => u.UserId == userId && u.EventId == e.Id && u.Action == "contact_attempt")) &&
             CheckIns.GetValueOrDefault((userId, e.Id))?.FeedbackSubmittedAt is null &&
             !(FeedbackPrompts.TryGetValue((userId, e.Id), out var p) && (p.DismissedAt != null || p.SnoozedUntil > now)))
-            .OrderByDescending(e => e.OutcomeConfirmedEndedAt ?? e.EndsAt).ThenBy(e => e.Id).ToArray());
+            .OrderByDescending(e => e.OutcomeConfirmedEndedAt ?? e.EndsAt ?? e.StartsAt).ThenBy(e => e.Id).ToArray());
     }
     public async Task<FeedbackWriteResult> SaveFeedbackAsync(EventCheckIn value, int expectedRevision, CancellationToken ct = default)
     {

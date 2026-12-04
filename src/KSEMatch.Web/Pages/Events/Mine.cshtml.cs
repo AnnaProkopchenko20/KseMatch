@@ -9,7 +9,7 @@ public sealed class MineModel : EventPageModel
 {
     public IReadOnlyList<CommunityEvent> Posts { get; private set; } = [];
     public string? Error { get; private set; }
-    public bool Closed(CommunityEvent item) => item.IsCancelled || FeedbackService.HasEnded(item, Clock.GetUtcNow());
+    public bool Closed(CommunityEvent item) => item.IsCancelled || FeedbackService.HasRecordedEnd(item, Clock.GetUtcNow());
     public bool CanEdit(CommunityEvent item) => !Closed(item) && !(item.StartsAt <= Clock.GetUtcNow());
     public bool CanFinish(CommunityEvent item) => !Closed(item) && !(item.StartsAt > Clock.GetUtcNow());
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)

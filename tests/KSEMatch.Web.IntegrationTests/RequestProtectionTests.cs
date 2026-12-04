@@ -92,7 +92,7 @@ public sealed class RequestProtectionTests
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, oversized.StatusCode);
         var token = await LoginFlowTests.AntiforgeryToken(browser, "/login");
         var field = await browser.PostAsync("/login?handler=Google", new FormUrlEncodedContent(new Dictionary<string, string>
-        { ["__RequestVerificationToken"] = token, ["padding"] = new string('x', 5000) }));
+        { ["__RequestVerificationToken"] = token, ["padding"] = new string('x', 20000) }));
         Assert.Equal(HttpStatusCode.BadRequest, field.StatusCode);
     }
 

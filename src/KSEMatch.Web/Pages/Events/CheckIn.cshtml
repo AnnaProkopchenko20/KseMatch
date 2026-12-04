@@ -7,6 +7,8 @@
         <p class="eyebrow">@(Model.FinalAvailable ? "YOUR EXPERIENCE" : "A QUICK CHECK-IN")</p>
         <h1>@(Model.FinalAvailable ? "How did it go?" : "Update your plans")</h1>
         <p class="feedback-event-title">@Model.Event.Title</p>
+        @if (Model.FinalAvailable && Model.Event.EndsAt is null && Model.Event.OutcomeConfirmedEndedAt is null && Model.Event.StartsAt is not null)
+        { <p class="notice">No end time was provided, so feedback opened after the start date ended in Kyiv. If the event is still happening, come back and answer when it finishes.</p> }
         <p class="caption" id="feedback-privacy">Your answers are private to the project team. They help us understand what worked, including when you didn't find company. Ratings and comments are optional.</p>
         @if (Model.Error is not null) { <p class="notice validation-message" role="alert">@Model.Error</p> }
         @if (Model.HasLegacyAttendance) { <p class="notice">Your earlier check-in is saved. Choose an attendance outcome to complete this feedback.</p> }
@@ -47,7 +49,7 @@
             }
             else
             {
-                <p class="notice">@(Model.Event.EndsAt is null ? "The end time is still to be confirmed. You can report contact and agreement now; attendance reporting opens when the event is confirmed to have ended." : "Post-event feedback opens after the event ends. You can update your plans now.")</p>
+                <p class="notice">@(Model.Event.EndsAt is null ? Model.Event.StartsAt is not null ? "No end time was provided. Feedback opens at 00:00 after the event's start date, Kyiv time, or when the creator marks it finished. You can update your plans now." : "No date has been set. You can update your plans now; feedback opens when the event is marked finished." : "Post-event feedback opens after the event ends. You can update your plans now.")</p>
                 <label asp-for="Helped">Did KSEMatch help arrange the meetup?</label>
                 <select asp-for="Helped"><option value="">Not answered yet</option><option value="true">Yes</option><option value="false">No</option></select>
                 <button class="button">Save plans</button>

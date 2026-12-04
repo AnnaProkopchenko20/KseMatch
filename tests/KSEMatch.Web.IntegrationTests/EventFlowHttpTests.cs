@@ -138,7 +138,8 @@ public sealed class EventFlowHttpTests
         if (missingEnd)
         {
             var checkIn = await browser.GetStringAsync(path + "/check-in");
-            Assert.Contains("end time is still to be confirmed", checkIn);
+            Assert.Contains("Update your plans", checkIn);
+            Assert.DoesNotContain("name=\"Outcome\"", checkIn);
             Assert.DoesNotContain("name=\"AttendedTogether\"", checkIn);
         }
     }

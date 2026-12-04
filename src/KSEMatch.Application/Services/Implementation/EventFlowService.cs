@@ -29,6 +29,13 @@ public sealed class EventFlowService(IEventFlowStore store, EventFlowSettings se
 
     public async Task<string?> ContactAsync(Guid actorId, Guid eventId, Guid personId, CancellationToken ct = default)
     {
+        var url = await ContactUrlAsync(actorId, eventId, personId, ct);
+        if (url is not null) await store.RecordUsageAsync(actorId, eventId, "contact_attempt", clock.GetUtcNow(), ct);
+        return url;
+    }
+
+    public async Task<string?> ContactUrlAsync(Guid actorId, Guid eventId, Guid personId, CancellationToken ct = default)
+    {
         var actor = await store.GetUserAsync(actorId, ct);
         var item = await store.GetEventAsync(eventId, ct);
         if (actor is null || actor.IsDisabled || actorId == personId || item is null || !item.IsPublished ||
@@ -43,8 +50,6 @@ public sealed class EventFlowService(IEventFlowStore store, EventFlowSettings se
         }
         else person = (await store.InterestedPeopleAsync(eventId, ct)).FirstOrDefault(p => p.Id == personId);
         var url = person is null ? null : settings.ProfileUrl(person.SlackMemberId);
-        if (url is null) return null;
-        await store.RecordUsageAsync(actorId, eventId, "contact_attempt", clock.GetUtcNow(), ct);
         return url;
     }
 }

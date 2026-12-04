@@ -35,6 +35,8 @@ public static class DependencyInjection
         services.AddOptions<EventFlowSettings>().BindConfiguration("EventFlow")
             .Validate(o => string.IsNullOrWhiteSpace(o.SlackWorkspaceUrl) || o.SlackConfigured,
                 "EventFlow:SlackWorkspaceUrl must be the HTTPS KSE workspace origin, not an app.slack.com/client link.")
+            .Validate(o => string.IsNullOrWhiteSpace(o.SlackWorkspaceId) || EventFlowSettings.ValidWorkspaceId(o.SlackWorkspaceId),
+                "EventFlow:SlackWorkspaceId must be the KSE Slack workspace ID starting with T, not a URL or member ID.")
             .ValidateOnStart();
         services.AddScoped(sp => sp.GetRequiredService<IOptions<EventFlowSettings>>().Value);
         services.AddScoped(sp => new ProfileService(sp.GetRequiredService<IEventFlowStore>(),

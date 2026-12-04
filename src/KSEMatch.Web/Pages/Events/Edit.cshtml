@@ -1,6 +1,6 @@
 @page "/events/edit/{id:guid?}"
 @model KSEMatch.Web.Pages.Events.EditModel
-@{ ViewData["Title"] = Model.Revision == 0 ? "Post a plan" : "Edit your plan"; }
+@{ ViewData["Title"] = Model.Revision == 0 ? "Post an event" : "Edit your event"; }
 <section class="flow-section"><div class="container narrow-container">
 <a class="back-link" asp-page="/Events/Index">Back to events</a>
 <div class="flow-card"><p class="eyebrow">BETTER WITH COMPANY</p><h1>@ViewData["Title"]</h1>
@@ -33,5 +33,5 @@
     <label class="checkbox-row"><input asp-for="JoinAsInterested" /><span>I'm interested in going too</span></label>
     <p class="caption">Leave this unchecked if you're only sharing an announcement. Checking it adds you to the interested list. You can change your interest later from the plan.</p>
     <p class="caption">Your published name and Slack contact appear as the creator. Arrange the details together; register with the organiser separately when required.</p>
-    <button class="button">@(Model.Revision == 0 ? "Publish plan" : "Save changes")</button>
+    <button class="button">@(Model.Revision == 0 ? "Publish event" : "Save changes")</button>
 </form></div></div></section>

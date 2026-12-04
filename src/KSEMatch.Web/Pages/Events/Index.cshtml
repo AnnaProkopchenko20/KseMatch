@@ -69,7 +69,7 @@
             @if (!string.IsNullOrWhiteSpace(entry.Event.ImagePath))
             { <div class="event-card-media"><img class="event-cover" src="@entry.Event.ImagePath" alt="" loading="lazy" /></div> }
             <dl class="event-card-facts">
-                <div><dt>When</dt><dd>@(entry.Event.CreatorId is not null && entry.Event.StartsAt is null ? "Decide together" : EventDisplay.Day(entry.Event.StartsAt))<span class="event-time">@(entry.Event.CreatorId is not null && entry.Event.StartsAt is null ? "Contact the creator" : EventDisplay.Hours(entry.Event.StartsAt, entry.Event.EndsAt))</span></dd></div>
+                <div><dt>When</dt><dd>@(entry.Event.CreatorId is not null && entry.Event.StartsAt is null && entry.Event.ScheduledDate is null ? "Decide together" : EventDisplay.Day(entry.Event.StartsAt, entry.Event.ScheduledDate))<span class="event-time">@(entry.Event.CreatorId is not null && entry.Event.StartsAt is null && entry.Event.ScheduledDate is null ? "Contact the creator" : EventDisplay.Hours(entry.Event.StartsAt, entry.Event.EndsAt))</span></dd></div>
                 <div><dt>Where</dt><dd>@EventDisplay.Location(entry.Event.Location)</dd></div>
             </dl>
             <p class="event-excerpt">@(string.IsNullOrWhiteSpace(entry.Event.Description) ? "More details will be added soon." : entry.Event.Description)</p>

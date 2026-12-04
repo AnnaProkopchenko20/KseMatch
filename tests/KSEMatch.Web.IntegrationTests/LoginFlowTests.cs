@@ -31,12 +31,15 @@ public class LoginFlowTests
         return url;
     }
 
-    internal static async Task<HttpResponseMessage> CompleteLogin(LoginWebFactory factory, HttpClient client, string? csrfToken = null, bool remember = false)
+    internal static async Task<HttpResponseMessage> CompleteLogin(LoginWebFactory factory, HttpClient client, string? csrfToken = null, bool remember = false, string? savedSlack = null)
     {
         var url = await StartLogin(factory, client, csrfToken, remember);
         var state = QueryHelpers.ParseQuery(url.Query)["state"].ToString();
-        return await client.GetAsync(QueryHelpers.AddQueryString("/signin-google", new Dictionary<string, string?>
+        var response = await client.GetAsync(QueryHelpers.AddQueryString("/signin-google", new Dictionary<string, string?>
         { ["code"] = "test-authorization-code", ["state"] = state }));
+        if (savedSlack is not null)
+            factory.EventStore!.Users.Values.Single(user => user.GoogleSubject == factory.Subject).SlackMemberId = savedSlack;
+        return response;
     }
 
     [Fact]

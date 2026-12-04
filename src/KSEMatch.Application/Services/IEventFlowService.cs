@@ -11,7 +11,7 @@ public interface IEventFlowService
 
 public interface IProfileService
 {
-    Task<FlowResult> SaveAsync(Guid actorId, ProfileInput input, CancellationToken ct = default);
+    Task<FlowResult> SaveAsync(Guid actorId, string displayName, bool publish, CancellationToken ct = default);
 }
 
 public interface ICheckInService

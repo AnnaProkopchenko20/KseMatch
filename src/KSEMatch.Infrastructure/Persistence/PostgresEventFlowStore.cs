@@ -19,21 +19,6 @@ public sealed partial class PostgresEventFlowStore(KseMatchDbContext db) : IEven
     public Task<UserAccount?> GetUserAsync(Guid userId, CancellationToken ct = default) =>
         db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == userId, ct);
 
-    public Task<UserAccount?> GetSlackUserAsync(string team, string member, CancellationToken ct = default) =>
-        db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.SlackTeamId == team && x.VerifiedSlackMemberId == member, ct);
-
-    public async Task<UserAccount> GetOrCreateSlackUserAsync(string team, string member, DateTimeOffset now, CancellationToken ct = default)
-    {
-        var id = Guid.NewGuid();
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO ksematch."Users" ("Id", "GoogleIssuer", "GoogleSubject", "DisplayName", "SlackMemberId",
-                "SlackTeamId", "VerifiedSlackMemberId", "IsPublished", "IsDisabled", "SessionVersion", "CreatedAt")
-            VALUES ({id}, 'https://slack.com', {id.ToString()}, '', {member}, {team}, {member}, false, false, 0, {now})
-            ON CONFLICT ("SlackTeamId", "VerifiedSlackMemberId") DO NOTHING
-            """, ct);
-        return (await GetSlackUserAsync(team, member, ct))!;
-    }
-
     public async Task<bool> LinkSlackAsync(Guid userId, int sessionVersion, string team, string member, CancellationToken ct = default)
     {
         try

@@ -4,6 +4,19 @@
 .community-shell .header-inner { min-height:76px; }
 .community-shell .wordmark { color:#10135e; letter-spacing:-.035em; }
 .community-shell .main-nav { color:#39465b; }
+.account-avatar { display:grid; place-items:center; width:44px; height:44px; border:1px solid #d5dbe6; border-radius:50%; background:#e8ebf1; color:#525e70; flex:none; }
+.account-avatar:hover { background:#dce1ea; color:#344054; }
+.account-avatar span { display:grid; justify-items:center; align-content:center; gap:2px; }
+.account-avatar span::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; }
+.account-avatar span::after { content:""; width:16px; height:8px; border-radius:9px 9px 3px 3px; background:currentColor; }
+.profile-account { margin-top:20px; }
+.profile-account h2 { margin-bottom:14px; }
+.account-session-actions { margin-block:16px; }
+.profile-slack { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:16px; border:1px solid var(--line); border-radius:12px; }
+.profile-slack h2 { font-size:1rem; margin:0 0 4px; }
+.profile-slack .text-link { margin:0; }
+.flow-form .profile-slack .button { margin:0; align-self:center; }
+.post-date-time .field-validation-error { display:block; margin-top:5px; }
 .main-nav { flex-wrap:wrap; }
 .community-shell .button { border-radius:10px; }
 .community-shell .site-footer { background:#fcfdff; border-top:1px solid #e7eaf3; }

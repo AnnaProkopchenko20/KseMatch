@@ -14,9 +14,8 @@ namespace KSEMatch.Web.Pages;
 public sealed class AccountModel : PageModel
 {
     public bool EventsAvailable => HttpContext.RequestServices.GetRequiredService<IOptions<DatabaseSettings>>().Value.IsConfigured;
-    public string? Error { get; private set; }
     public string Email => User.FindFirstValue("email") ?? "";
-    public void OnGet() { }
+    public IActionResult OnGet() => EventsAvailable ? RedirectToPage("/Profile") : Page();
     public async Task<IActionResult> OnPostSignOutAsync()
     {
         await HttpContext.SignOutAsync(AuthenticationDefaults.SessionScheme);
@@ -33,7 +32,11 @@ public sealed class AccountModel : PageModel
     public async Task<IActionResult> OnPostDeleteAsync(string confirmation, CancellationToken ct)
     {
         if (!EventsAvailable || !Guid.TryParse(User.FindFirstValue(AuthenticationDefaults.UserIdClaim), out var id)) return BadRequest();
-        if (confirmation != "DELETE") { Error = "Type DELETE to confirm account deletion."; return Page(); }
+        if (confirmation != "DELETE")
+        {
+            TempData["AccountDeletionError"] = "Type DELETE to confirm account deletion.";
+            return RedirectToPage("/Profile", null, null, "account");
+        }
         await HttpContext.RequestServices.GetRequiredService<IEventFlowStore>().DeleteUserWithAnalyticsCleanupAsync(
             id, HttpContext.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow(), ct);
         return await OnPostSignOutAsync();

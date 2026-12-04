@@ -4,7 +4,7 @@
 <section class="flow-section"><div class="container">
     <div class="flow-heading">
         <div><p class="eyebrow">KSE COMMUNITY</p><h1>@(Model.Past ? "Past events" : "Find your next event")</h1><p>Find something worth going to. Meet someone to go with.</p></div>
-        <div class="button-row"><a class="button" href="/events/new" id="post-plan-link">Post an event</a><a class="button button-secondary" asp-page="/Events/Mine">My posts</a><a class="button button-secondary" asp-page="/Profile" id="my-profile-link">My profile</a></div>
+        <div class="button-row"><a class="button" href="/events/new" id="post-plan-link">Post an event</a><a class="button button-secondary" asp-page="/Events/Mine">My posts</a></div>
     </div>
     @if (Model.PendingFeedback.Count > 0)
     {

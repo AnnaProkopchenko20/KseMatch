@@ -58,22 +58,14 @@ public sealed class EditModel : EventPageModel
         }
         if (DecideTime)
             foreach (var field in new[] { nameof(StartDate), nameof(StartTime), nameof(EndDate), nameof(EndTime) }) ModelState.Remove(field);
-        if (!ModelState.IsValid) { Error = "Check the form fields and times."; return Page(); }
         DateTimeOffset? start = null, end = null;
-        try
+        if (!DecideTime)
         {
-            if (!DecideTime)
-            {
-                if (!TryLocal(StartDate, StartTime, out var startLocal)) { Error = "Choose a start date and a 24-hour time, for example 18:30."; return Page(); }
-                start = Utc(startLocal);
-                if (EndDate is not null || !string.IsNullOrWhiteSpace(EndTime))
-                {
-                    if (!TryLocal(EndDate, EndTime, out var endLocal)) { Error = "For the end, choose both a date and a 24-hour time, or leave both blank."; return Page(); }
-                    end = Utc(endLocal);
-                }
-            }
+            start = ReadScheduleTime(StartDate, StartTime, nameof(StartDate), nameof(StartTime), "start");
+            if (ModelState[nameof(EndDate)]?.Errors.Count > 0 || EndDate is not null || !string.IsNullOrWhiteSpace(EndTime))
+                end = ReadScheduleTime(EndDate, EndTime, nameof(EndDate), nameof(EndTime), "end");
         }
-        catch (ArgumentException) { Error = "That Kyiv clock time is ambiguous or does not exist. Choose another time."; return Page(); }
+        if (!ModelState.IsValid) { Error = "Check the highlighted fields."; return Page(); }
         if (Poster is { Length: 0 } || Poster?.Length > IPosterProcessor.MaximumUploadBytes)
         { Error = "Choose a non-empty JPEG, PNG or WebP image up to 5 MB."; return Page(); }
         await using var input = Poster?.OpenReadStream();
@@ -84,17 +76,25 @@ public sealed class EditModel : EventPageModel
         return RedirectToPage("/Events/Details", new { id = PostId });
     }
     private static DateTime? Local(DateTimeOffset? value) => value is { } time ? TimeZoneInfo.ConvertTime(time, CommunityTime.Kyiv).DateTime : null;
-    private static bool TryLocal(DateOnly? date, string? text, out DateTime value)
+    private DateTimeOffset? ReadScheduleTime(DateOnly? date, string? text, string dateField, string timeField, string label)
     {
-        value = default;
-        if (date is null || !TimeOnly.TryParseExact(text?.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)) return false;
-        value = date.Value.ToDateTime(time); return true;
-    }
-    private static DateTimeOffset? Utc(DateTime? value)
-    {
-        if (value is null) return null;
-        var local = DateTime.SpecifyKind(value.Value, DateTimeKind.Unspecified);
-        if (CommunityTime.Kyiv.IsInvalidTime(local) || CommunityTime.Kyiv.IsAmbiguousTime(local)) throw new ArgumentException();
+        if (date is null)
+        {
+            ModelState[dateField]?.Errors.Clear();
+            ModelState.AddModelError(dateField, $"Choose a valid {label} date.");
+        }
+        if (!TimeOnly.TryParseExact(text?.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+        {
+            ModelState.AddModelError(timeField, $"Enter the {label} time in 24-hour format, for example 18:30.");
+            return null;
+        }
+        if (date is null) return null;
+        var local = date.Value.ToDateTime(time);
+        if (CommunityTime.Kyiv.IsInvalidTime(local) || CommunityTime.Kyiv.IsAmbiguousTime(local))
+        {
+            ModelState.AddModelError(timeField, "This Kyiv time is ambiguous or doesn’t exist. Choose another time.");
+            return null;
+        }
         return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(local, CommunityTime.Kyiv));
     }
 }

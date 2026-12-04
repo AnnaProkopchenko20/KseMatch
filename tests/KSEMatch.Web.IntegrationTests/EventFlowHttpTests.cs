@@ -29,6 +29,34 @@ public sealed class EventFlowHttpTests
     }
 
     [Fact]
+    public async Task SignedInPrivacyAndEventsUseTheSameNavigationAndProfileDestination()
+    {
+        using var factory = new LoginWebFactory { EventStore = Sample() };
+        using var browser = factory.Browser();
+        var signedOut = await browser.GetStringAsync("/privacy");
+        Assert.Contains("How it works", signedOut);
+        Assert.Contains("Why KSEMatch", signedOut);
+        await LoginFlowTests.CompleteLogin(factory, browser);
+
+        foreach (var path in new[] { "/events", "/privacy" })
+        {
+            var html = await browser.GetStringAsync(path);
+            Assert.Contains("class=\"community-shell\"", html);
+            Assert.Contains("aria-label=\"My profile and account\"", html);
+            Assert.DoesNotContain("How it works", html);
+            Assert.DoesNotContain("Why KSEMatch", html);
+            Assert.Equal(path == "/events", html.Contains("Post an event"));
+        }
+
+        Assert.Equal("/profile", (await browser.GetAsync("/account")).Headers.Location?.OriginalString);
+        var profile = await browser.GetStringAsync("/profile");
+        Assert.Contains("Save profile", profile);
+        Assert.Contains("Account settings", profile);
+        Assert.True(profile.IndexOf("Save profile", StringComparison.Ordinal) <
+            profile.IndexOf("Account settings", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task EventListExposesWholeCardDestinationAndScannableScheduleAndVenue()
     {
         var store = Sample(); var item = store.Events.Values.Single();
@@ -227,13 +255,21 @@ public sealed class EventFlowHttpTests
         using var a = factory.Browser(); using var b = factory.Browser();
         await LoginFlowTests.CompleteLogin(factory, a); await LoginFlowTests.CompleteLogin(factory, b);
         var user = store.Users.Values.Single();
+        async Task<HttpResponseMessage> AccountAction(string handler, string confirmation = "") =>
+            await a.PostAsync("/account?handler=" + handler, new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["confirmation"] = confirmation,
+                ["__RequestVerificationToken"] = await LoginFlowTests.AntiforgeryToken(a, "/profile")
+            }));
         if (delete)
         {
-            var failed = await Post(a, "/account", "?handler=Delete", new() { ["confirmation"] = "wrong" });
-            Assert.Equal(HttpStatusCode.OK, failed.StatusCode); Assert.Single(store.Users);
-            await Post(a, "/account", "?handler=Delete", new() { ["confirmation"] = "DELETE" }); Assert.Empty(store.Users);
+            var failed = await AccountAction("Delete", "wrong");
+            Assert.Equal("/profile#account", failed.Headers.Location?.OriginalString);
+            Assert.Contains("Type DELETE to confirm account deletion", await a.GetStringAsync("/profile"));
+            Assert.Single(store.Users);
+            await AccountAction("Delete", "DELETE"); Assert.Empty(store.Users);
         }
-        else { await Post(a, "/account", "?handler=Revoke"); Assert.Equal(1, user.SessionVersion); }
+        else { await AccountAction("Revoke"); Assert.Equal(1, user.SessionVersion); }
         Assert.Equal("/login", (await b.GetAsync("/account")).Headers.Location!.OriginalString);
     }
 
@@ -278,12 +314,13 @@ public sealed class EventFlowHttpTests
         using var reloadedCertificate = X509Certificate2.CreateFromEncryptedPem(cert.ExportCertificatePem(), encryptedPem, "Restart-test-password-123");
         using var second = new LoginWebFactory { EventStore = store, KeyRepository = repository, KeyCertificate = reloadedCertificate };
         using var resumed = second.Browser(); resumed.DefaultRequestHeaders.Add("Cookie", cookie + "; " + csrfCookie);
-        Assert.Equal(HttpStatusCode.OK, (await resumed.GetAsync("/account")).StatusCode);
+        Assert.Equal("/profile", (await resumed.GetAsync("/account")).Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await resumed.GetAsync("/profile")).StatusCode);
         var savedForm = await resumed.PostAsync("/profile", new FormUrlEncodedContent(new Dictionary<string, string>
         { ["DisplayName"] = "Survived restart", ["SlackMemberId"] = "U012ABCDEF", ["Publish"] = "true", ["__RequestVerificationToken"] = csrfToken }));
         Assert.Equal(HttpStatusCode.Redirect, savedForm.StatusCode);
         Assert.Equal("Survived restart", Assert.Single(store.Users.Values).DisplayName);
-        second.Clock.Advance(TimeSpan.FromDays(6)); Assert.Equal(HttpStatusCode.OK, (await resumed.GetAsync("/account")).StatusCode);
+        second.Clock.Advance(TimeSpan.FromDays(6)); Assert.Equal(HttpStatusCode.OK, (await resumed.GetAsync("/profile")).StatusCode);
         second.Clock.Advance(TimeSpan.FromDays(2)); Assert.Equal("/login", (await resumed.GetAsync("/account")).Headers.Location!.OriginalString);
     }
 }

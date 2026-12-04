@@ -1,4 +1,9 @@
-@{ var communityPage = User.Identity?.IsAuthenticated == true && (Context.Request.Path.StartsWithSegments("/events") || Context.Request.Path.StartsWithSegments("/profile") || Context.Request.Path.StartsWithSegments("/people") || Context.Request.Path.StartsWithSegments("/account")); }
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var path = Context.Request.Path;
+    var communityPage = signedIn && (path.StartsWithSegments("/events") || path.StartsWithSegments("/profile") ||
+        path.StartsWithSegments("/people") || path.StartsWithSegments("/account") || path.StartsWithSegments("/privacy"));
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -17,14 +22,22 @@
         <div class="container header-inner">
             <a class="wordmark" asp-page="/Index" aria-label="KSEMatch home">KSEMatch</a>
             <nav class="main-nav" aria-label="Main navigation">
-                @if (User.Identity?.IsAuthenticated == true) { <a asp-page="/Events/Index">Events</a><a href="/events/new">Post an event</a><a asp-page="/Profile">Profile</a><a href="/events?tour=true">Show me around</a> }
-                <a href="/#how-it-works">How it works</a>
-                <a href="/#why-ksematch">Why KSEMatch</a>
+                @if (signedIn)
+                {
+                    <a asp-page="/Events/Index">Events</a><a href="/events?tour=true">Show me around</a>
+                }
+                else
+                {
+                    <a href="/#how-it-works">How it works</a>
+                    <a href="/#why-ksematch">Why KSEMatch</a>
+                }
                 <a asp-page="/Privacy">Privacy</a>
             </nav>
-            @if (User.Identity?.IsAuthenticated == true)
+            @if (signedIn)
             {
-                <a class="button button-small" asp-page="/Account">My account <span aria-hidden="true">↗</span></a>
+                <a class="account-avatar" id="my-profile-link" asp-page="/Account" aria-label="My profile and account" title="My profile and account">
+                    <span aria-hidden="true"></span>
+                </a>
             }
             else
             {
@@ -37,7 +50,10 @@
         <div class="container footer-inner">
             <div><a class="wordmark" asp-page="/Index">KSEMatch</a><p>Find an event. Find your people.</p></div>
             <p class="footer-note">An independent student project.<br />Find company in the KSE community.</p>
-            <div class="footer-links"><a asp-page="/Privacy">Privacy &amp; contact</a><a href="/#how-it-works">How it works</a></div>
+            <div class="footer-links">
+                <a asp-page="/Privacy">Privacy &amp; contact</a>
+                @if (!signedIn) { <a href="/#how-it-works">How it works</a> }
+            </div>
         </div>
     </footer>
 <script src="~/js/community.js" asp-append-version="true" defer></script>

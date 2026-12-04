@@ -21,7 +21,7 @@
         {
             <section class="post-creator"><p class="eyebrow">POSTED BY</p><h2><a asp-page="/People/Details" asp-route-id="@creator.Id" asp-route-eventId="@Model.Event.Id">@creator.DisplayName</a></h2>
                 @if (Model.IsCreator) { <p>This is your plan.</p><a class="text-link" asp-page="/Events/Mine">Manage your post</a> }
-                else if (Model.CanContact) { <form method="post" asp-page-handler="Contact"><input type="hidden" name="personId" value="@creator.Id" /><button class="button">Contact the creator on Slack</button></form> }
+                else if (Model.CanContact) { <a class="button" asp-page="/People/Details" asp-route-id="@creator.Id" asp-route-eventId="@Model.Event.Id">Contact the creator on Slack</a> }
             </section>
         }
         <h2>Find your company</h2><p>Marking interest makes your published profile visible in this event's companion list. Arrange attendance together; interest does not reserve a ticket or place.</p>
@@ -39,7 +39,7 @@
         {
             <li><a asp-page="/People/Details" asp-route-id="@person.Id" asp-route-eventId="@Model.Event.Id">@person.DisplayName</a>
             @if (person.Id == Model.CurrentUserId) { <span class="tag">You</span> }
-            else if (Model.CanContact) { <form method="post" asp-page-handler="Contact"><input type="hidden" name="personId" value="@person.Id" /><button class="button button-small button-secondary">Open Slack</button></form> }
+            else if (Model.CanContact) { <a class="button button-small button-secondary" asp-page="/People/Details" asp-route-id="@person.Id" asp-route-eventId="@Model.Event.Id">Open Slack</a> }
             </li>
         }
         </ul>

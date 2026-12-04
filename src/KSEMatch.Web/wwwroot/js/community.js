@@ -1,5 +1,22 @@
 (() => {
   'use strict';
+  const contactForm = document.querySelector('[data-contact-track]');
+  if (contactForm) {
+    let tracked = false;
+    document.querySelectorAll('[data-contact-link]').forEach(link => {
+      const record = event => {
+        if ((event.type === 'auxclick' && event.button !== 1) || tracked) return;
+        tracked = true;
+        // Keep the actual link click synchronous so the browser can launch Slack.
+        // Record the intent separately, without delaying app or web navigation.
+        fetch(contactForm.action, { method: 'POST', body: new FormData(contactForm), credentials: 'same-origin', keepalive: true })
+          .then(response => { if (!response.ok) tracked = false; })
+          .catch(() => { tracked = false; });
+      };
+      link.addEventListener('click', record);
+      link.addEventListener('auxclick', record);
+    });
+  }
   const file = document.querySelector('[data-poster-input]');
   const preview = document.querySelector('[data-poster-preview]');
   if (file && preview) {

@@ -59,6 +59,22 @@
 .people-list a { color:var(--blue); font-weight:600; min-width:0; overflow-wrap:anywhere; }
 .people-list form { flex-shrink:0; }
 .narrow-container { max-width:720px; }
+.flow-section.contact-section { padding:52px 0 72px; min-height:540px; }
+.flow-section.contact-section > .container { width:min(480px,calc(100% - 32px)); }
+.contact-card { padding:34px; border:1px solid #dfe5f0; border-radius:24px; background:#fff; box-shadow:0 8px 32px #20396608; text-align:center; }
+.contact-avatar { display:grid; place-items:center; width:64px; height:64px; margin:0 auto 20px; border-radius:20px; background:#eaf0ff; color:#284ba4; font-size:28px; font-weight:700; }
+.contact-eyebrow { color:#5c6c83; font-size:11px; line-height:1.5; font-weight:650; letter-spacing:.1em; margin:0 0 7px; }
+.contact-card h1 { color:#182230; font-size:32px; line-height:1.2; letter-spacing:-.035em; margin:0; overflow-wrap:anywhere; }
+.contact-intro { margin:12px 0 25px; color:#526071; font-size:16px; }
+.contact-actions { display:grid; gap:12px; }
+.contact-actions .contact-action { display:grid; grid-template-columns:22px minmax(0,1fr) 16px; gap:12px; width:100%; min-height:56px; padding:14px 18px; font-size:15px; line-height:1.4; text-align:left; white-space:normal; }
+.contact-action svg { width:22px; height:22px; }
+.contact-action > span:last-child { font-size:18px; text-align:right; }
+.contact-note { margin:18px 0 0; color:#607087; font-size:13px; line-height:1.5; }
+.contact-back { display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-top:24px; color:#405372; font-size:14px; font-weight:550; padding:8px; }
+.contact-back:hover { color:#175cd3; }
+.contact-edit { margin-top:0; }
+@media(max-width:420px) { .flow-section.contact-section { padding-top:30px; min-height:500px; } .contact-card { padding:26px 22px; border-radius:20px; } .contact-card h1 { font-size:28px; } .contact-actions .contact-action { gap:9px; padding:14px; } }
 .flow-form { display:flex; flex-direction:column; gap:12px; margin-top:25px; }
 .flow-form > label { font-size:15px; font-weight:600; margin-top:8px; }
 .flow-form input:not([type=checkbox]),.flow-form select { width:100%; min-width:0; min-height:46px; border:1px solid #9aa9bf; border-radius:10px; padding:10px 12px; font:inherit; background:#fff; color:var(--ink); }

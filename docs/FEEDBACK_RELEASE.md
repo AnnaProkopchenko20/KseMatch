@@ -11,7 +11,7 @@ For a new database use the regenerated 01-schema.sql and 02-runtime-role.sql. Th
 Copy the new upgrade to your clipboard:
 
 ```powershell
-Get-Content -LiteralPath "C:\Year3Term1\MGMT303\KSEMatch\scripts\database\08-post-event-feedback.sql" -Raw | Set-Clipboard
+Get-Content -LiteralPath "C:\Year3Term1\MGMT303\KSEMatch\scripts\database\08-post-event-feedback.sql" -Raw -Encoding UTF8 | Set-Clipboard
 ```
 
 Existing check-ins are preserved as legacy responses with no invented attendance outcome, rating or final submission time. They remain eligible for a final-feedback prompt. The new app prevents a partial check-in from overwriting a final response. Avoid reverting to an older app that lacks that protection once final responses exist.

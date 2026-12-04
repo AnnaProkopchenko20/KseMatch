@@ -1,0 +1,4 @@
+root = true
+
+[*.{cs,cshtml,js,css,json,sql,md,ps1,yml,yaml,xml,props,csproj}]
+charset = utf-8

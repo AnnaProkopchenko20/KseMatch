@@ -9,7 +9,7 @@ The first basic-event-flow release is already on main. The follow-up changes are
 Run the incremental EF migration in the SQL Editor as neondb_owner in each existing dev/prod database. Copy it from the repo root:
 
 ```powershell
-Get-Content .\scripts\database\05-optional-event-details.sql -Raw | Set-Clipboard
+Get-Content .\scripts\database\05-optional-event-details.sql -Raw -Encoding UTF8 | Set-Clipboard
 ```
 
 Paste into Neon and run. This removes the complete-schedule CHECK and records AllowIncompleteEventDetails in EF migration history. It retains tables, users, interests, session keys, and the start/end order constraint. Existing code can run during this additive relaxation; unknown-date events become usable after the new code is deployed.
@@ -17,7 +17,7 @@ Paste into Neon and run. This removes the complete-schedule CHECK and records Al
 Then copy and run the updated data-only population script in each intended database:
 
 ```powershell
-Get-Content .\scripts\database\03-events-from-forms.sql -Raw | Set-Clipboard
+Get-Content .\scripts\database\03-events-from-forms.sql -Raw -Encoding UTF8 | Set-Clipboard
 ```
 
 This imports/publishes the ten source IDs, including previous drafts, without inventing timestamps. It preserves existing text/dates and skips cancelled events when publishing. Rerunning deliberately republishes manually hidden source records, so do not rerun to preserve an intentional hide.

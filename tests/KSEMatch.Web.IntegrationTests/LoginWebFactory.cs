@@ -53,6 +53,7 @@ public sealed class LoginWebFactory : WebApplicationFactory<Program>
     public bool WrongSignature { get; set; }
     public bool WrongNonce { get; set; }
     public bool Configured { get; set; } = true;
+    public string? SlackTeam { get; set; }
     public Dictionary<string, string?> ConfigurationOverrides { get; } = [];
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -105,6 +106,18 @@ public sealed class LoginWebFactory : WebApplicationFactory<Program>
                 options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(config);
                 options.Backchannel = new HttpClient(new TokenEndpointHandler(this));
             });
+            services.PostConfigure<OpenIdConnectOptions>(AuthenticationDefaults.SlackScheme, options =>
+            {
+                var config = new OpenIdConnectConfiguration
+                {
+                    Issuer = SlackAuthenticationEvents.Issuer,
+                    AuthorizationEndpoint = "https://slack.com/openid/connect/authorize",
+                    TokenEndpoint = "https://slack.com/api/openid.connect.token"
+                };
+                config.SigningKeys.Add(new RsaSecurityKey(rsa) { KeyId = "test-key" });
+                options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(config);
+                options.Backchannel = new HttpClient(new TokenEndpointHandler(this, config.TokenEndpoint));
+            });
         });
     }
 
@@ -138,14 +151,19 @@ public sealed class LoginWebFactory : WebApplicationFactory<Program>
             claims.Add(EmailVerificationOverride is null
                 ? new Claim("email_verified", Verified ? "true" : "false", ClaimValueTypes.Boolean)
                 : new Claim("email_verified", EmailVerificationOverride));
+        if (SlackTeam is not null)
+        {
+            claims.Add(new Claim(SlackAuthenticationEvents.TeamClaim, SlackTeam));
+            claims.Add(new Claim(SlackAuthenticationEvents.MemberClaim, Subject));
+        }
         return new ClaimsIdentity(claims);
     }
 
-    private sealed class TokenEndpointHandler(LoginWebFactory owner) : HttpMessageHandler
+    private sealed class TokenEndpointHandler(LoginWebFactory owner, string endpoint = "https://oauth2.googleapis.com/token") : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (request.RequestUri?.AbsoluteUri != "https://oauth2.googleapis.com/token")
+            if (request.RequestUri?.AbsoluteUri != endpoint)
                 throw new InvalidOperationException("Unexpected backchannel request.");
             var body = JsonSerializer.Serialize(new { id_token = owner.Token(), access_token = "unused-test-token", token_type = "Bearer", expires_in = 300 });
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)

@@ -62,8 +62,28 @@ public sealed class ProductAnalyticsTests
         Assert.True((await service.SaveAsync(actor.Id, item.Id, new(false, null, false, null, false))).Success);
         Assert.Single(store.CheckIns); Assert.Equal(2, analytics.Events.Count);
         Assert.Null(analytics.Events[0].Answers!.Agreed);
-        Assert.False(analytics.Events[1].Answers!.Agreed);
+        Assert.Null(analytics.Events[1].Answers!.Agreed);
         Assert.All(analytics.Events, e => Assert.Equal(ProductEvent.CheckInSaved, e.Type));
+    }
+
+    [Fact]
+    public async Task PostCheckboxCapturesOnlyCommittedInterestTransitions()
+    {
+        var service = new AnalyticsCommunityPostService(new CommunityPostService(store, store, new NoImages(), settings, TimeProvider.System), analytics, TimeProvider.System);
+        var id = Guid.NewGuid();
+        var input = new PostInput("Shared plan", "Company welcome", "", null, null, "", false, 0, true);
+        Assert.True((await service.SaveAsync(actor.Id, id, input, null)).Success);
+        Assert.True((await service.SaveAsync(actor.Id, id, input with { ExpectedRevision = 1 }, null)).Success);
+        Assert.False((await service.SaveAsync(actor.Id, id, input with { Interested = false }, null)).Success);
+        Assert.True((await service.SaveAsync(actor.Id, id, input with { ExpectedRevision = 2, Interested = false }, null)).Success);
+        Assert.Equal(new[] { ProductEvent.PostPublished, ProductEvent.InterestJoined, ProductEvent.PostUpdated,
+            ProductEvent.PostUpdated, ProductEvent.InterestWithdrawn }, analytics.Events.Select(e => e.Type));
+        Assert.Equal(2, store.Usage.Count);
+    }
+
+    private sealed class NoImages : KSEMatch.Application.Services.IPosterProcessor
+    {
+        public Task<PosterResult> ProcessAsync(Stream input, CancellationToken ct = default) => throw new InvalidOperationException("No image expected.");
     }
 
     [Fact]

@@ -5,12 +5,13 @@ Signed-in KSE members can publish plans anywhere: club activities, hanging out, 
 ## Included
 
 - Title and description, optional place and HTTPS information/registration link.
-- Future start in Kyiv time, optional end, or “Decide the time together”. Ambiguous/nonexistent daylight-saving clock times are rejected.
+- Future start in Kyiv time with explicit 24-hour HH:mm inputs, optional end, or "Decide the time together". Ambiguous/nonexistent daylight-saving clock times are rejected.
 - One optional JPEG/PNG/WebP poster up to 5 MiB and 12 megapixels. The server identifies the actual content, rejects animation/unsupported/corrupt images, applies orientation, resizes to a maximum 2400 pixels and re-encodes as WebP without copying metadata. Stored files are at most 2 MiB.
 - SkiaSharp 4.159.0 and its Linux native assets perform image processing under the MIT licence. No account, registration, API key, licence key or external image-hosting service is needed.
 - The optimized image is stored in PostgreSQL with the post and served through an authenticated endpoint with no-store headers. Files survive app restarts/redeploys. The original filename/file is not retained.
-- Creator contact is separate from the interested list and immediately available. Creators cannot join their own posts. All other eligible people can express interest; there is no capacity limit.
-- My posts permits editing before the start, cancelling, and marking an undated/already-started plan finished. An end time or creator-confirmed completion opens existing feedback for the creator, interested members (including withdrawals) and people who attempted contact. Cancellation does not open attendance feedback.
+- Poster attachment supports the file picker, dropping a file, or pasting an image while focused inside the form. Preview/remove/replace work locally; server validation is unchanged. Only image files are attached, not image URLs. Text paste works normally.
+- Creator contact is separate from the interested list and immediately available. The final "I'm interested in going too" checkbox defaults off. Checking it joins the same interested list as everyone else; creators can also join/withdraw from their event page. There is no capacity limit. Posting, poster changes and optional interest are saved in one transaction.
+- My posts permits editing before the start, cancelling, and marking an undated/already-started plan finished. An end time or creator-confirmed completion opens feedback for interested members (including withdrawals) and people who attempted contact. Authorship alone does not qualify. Cancellation does not open attendance feedback.
 - Revision checks prevent stale edits/actions from overwriting newer changes. Actor IDs come from the authenticated session. Curated events have no CreatorId and remain maintainer-managed.
 - An optional five-step tour offers Next/Back/Skip/Finish and saves dismissal/completion on the account. “Show me around” reopens it. The tour never publishes a plan or joins one. Posting and ordinary server forms work without JavaScript; the interactive tour and local image preview need JavaScript.
 
@@ -31,7 +32,7 @@ If using EF database-update instead of the SQL script, rerun `02-runtime-role.sq
 4. From the second account, express interest twice, withdraw and join again. Counts must reflect active people once each. Contact the creator through Slack; confirm the intended profile opens.
 5. Attempt another user's edit/cancel and a curated event's edit through forged requests. They must fail. Open the same editor in two tabs: after one saves, the second must show a stale-change error.
 6. Try an unsupported file renamed .jpg, an image over 5 MiB, and a malformed image. No plan/partial poster should be saved.
-7. Mark the flexible plan finished; confirm feedback becomes available for both creator and interested/contacting participant. A future dated plan cannot finish early. Cancel a different plan and confirm new interest is closed.
+7. Mark the flexible plan finished; feedback opens for interested/contacting participants. A creator who only shared the post is excluded; a creator who explicitly joined qualifies, including after withdrawal. A future dated plan cannot finish early. Cancel a different plan and confirm new interest is closed.
 8. Hide the creator profile: the plan disappears for the second account and its poster URL stops serving content. Republish to restore visibility. Account deletion removes owned posts/posters and attached participation records.
 9. Complete/skip the tour, reload and confirm the welcome prompt stays dismissed. Reopen from Show me around. Check Back, Escape, keyboard focus and mobile layout. Check posting with JavaScript disabled.
 

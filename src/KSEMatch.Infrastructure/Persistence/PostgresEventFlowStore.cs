@@ -84,7 +84,6 @@ public sealed partial class PostgresEventFlowStore(KseMatchDbContext db) : IEven
                 SELECT {userId}, {eventId}, true, {now}
                 FROM ksematch."Events" e, ksematch."Users" u
                 WHERE e."Id" = {eventId} AND e."IsPublished" AND NOT e."IsCancelled"
-                  AND e."CreatorId" IS DISTINCT FROM {userId}
                   AND (e."CreatorId" IS NULL OR EXISTS (SELECT 1 FROM ksematch."Users" host WHERE host."Id" = e."CreatorId" AND host."IsPublished" AND NOT host."IsDisabled"))
                   AND (e."StartsAt" IS NULL OR e."StartsAt" > {now})
                   AND (e."EndsAt" IS NULL OR e."EndsAt" > {now})

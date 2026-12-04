@@ -80,9 +80,10 @@ public sealed class CommunityPostHttpTests
         Assert.Equal("Curated", store.Events[protectedId].Title);
         var item = store.Events[id];
         var details = await browser.GetStringAsync($"/events/{id}");
-        Assert.Contains("You're the organiser", details); Assert.DoesNotContain(">I'm interested<", details);
+        Assert.Contains("You posted this plan", details); Assert.Contains(">I'm interested<", details);
         Assert.Equal(HttpStatusCode.Redirect, (await Form(browser, "/events/mine", new() { ["id"] = id.ToString(), ["revision"] = "1" }, "?handler=Finish")).StatusCode);
-        Assert.Contains("How did it go?", await browser.GetStringAsync("/events"));
+        Assert.DoesNotContain("How did it go?", await browser.GetStringAsync("/events"));
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/events/{id}/check-in")).StatusCode);
         Assert.True(item.OutcomeConfirmedEndedAt <= factory.Clock.GetUtcNow());
     }
 

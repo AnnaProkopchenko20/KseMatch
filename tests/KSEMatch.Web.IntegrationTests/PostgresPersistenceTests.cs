@@ -129,20 +129,25 @@ public sealed class PostgresPersistenceTests
             var posts = new PostgresCommunityPostStore(db);
             var plan = new CommunityEvent { Id = Guid.NewGuid(), CreatorId = user.Id, Title = "A flexible plan", Description = "Company welcome",
                 Location = "Decide together", CreatedAt = now, UpdatedAt = now, IsPublished = true, Revision = 1 };
-            Assert.True(await posts.SavePostAsync(plan, 0, new([1, 2, 3], "image/webp", 10, 10), false));
-            Assert.False(await posts.SavePostAsync(plan, 0, null, false));
+            Assert.True((await posts.SavePostAsync(plan, 0, new([1, 2, 3], "image/webp", 10, 10), false)).Saved);
+            Assert.False((await posts.SavePostAsync(plan, 0, null, false)).Saved);
             Assert.NotNull(await posts.GetPosterAsync(plan.Id));
-            Assert.False(await store.SetInterestAsync(user.Id, plan.Id, true, now));
+            Assert.False(await store.IsFeedbackParticipantAsync(user.Id, plan.Id));
             plan.Revision = 2; plan.Title = "Updated plan";
-            Assert.True(await posts.SavePostAsync(plan, 1, null, false));
-            Assert.False(await posts.SavePostAsync(plan, 1, null, true));
+            var optedIn = await posts.SavePostAsync(plan, 1, null, false, creatorInterested: true);
+            Assert.True(optedIn.Saved); Assert.True(optedIn.InterestChangedTo);
+            Assert.True(await store.HasInterestAsync(user.Id, plan.Id, true));
+            Assert.False((await posts.SavePostAsync(plan, 1, null, true, creatorInterested: false)).Saved);
+            Assert.True(await store.HasInterestAsync(user.Id, plan.Id, true));
+            Assert.Single(await db.UsageEvents.Where(x => x.EventId == plan.Id && x.Action == "interest_joined").ToListAsync());
             Assert.Equal("Updated plan", (await store.GetEventAsync(plan.Id))!.Title);
             Assert.NotNull(await posts.GetPosterAsync(plan.Id));
             plan.Revision = 3;
-            Assert.True(await posts.SavePostAsync(plan, 2, null, true));
+            Assert.True((await posts.SavePostAsync(plan, 2, null, true)).Saved);
             Assert.Null(await posts.GetPosterAsync(plan.Id));
             plan.Revision = 4;
-            Assert.True(await posts.SavePostAsync(plan, 3, new([4, 5], "image/webp", 10, 10), false));
+            var unchanged = await posts.SavePostAsync(plan, 3, new([4, 5], "image/webp", 10, 10), false, creatorInterested: true);
+            Assert.True(unchanged.Saved); Assert.Null(unchanged.InterestChangedTo);
             var peer = await store.GetOrCreateUserAsync("https://accounts.google.com", "post-participant", now);
             await store.SaveProfileAsync(peer.Id, new("Peer", "U112ABCDEF", true), now);
             Assert.True(await store.SetInterestAsync(peer.Id, plan.Id, true, now));
@@ -150,9 +155,31 @@ public sealed class PostgresPersistenceTests
             Assert.False(await posts.ActOnPostAsync(user.Id, plan.Id, Application.Models.PostAction.Cancel, 4, now));
             Assert.Contains(await store.PendingFeedbackAsync(user.Id, now), e => e.Id == plan.Id);
             Assert.Contains(await store.PendingFeedbackAsync(peer.Id, now), e => e.Id == plan.Id);
+
+            // Execute the actual reporting query on a controlled cohort: two explicitly
+            // interested people, one response, and a sharing-only author excluded.
+            var sharedOnly = new CommunityEvent { Id = Guid.NewGuid(), CreatorId = user.Id, Title = "Sharing only", Description = "Announcement",
+                Location = "KSE", CreatedAt = now, UpdatedAt = now, IsPublished = true, Revision = 1 };
+            Assert.True((await posts.SavePostAsync(sharedOnly, 0, null, false, creatorInterested: false)).Saved);
+            Assert.True(await posts.ActOnPostAsync(user.Id, sharedOnly.Id, Application.Models.PostAction.Finish, 1, now));
+            await store.RecordUsageAsync(peer.Id, plan.Id, "contact_attempt", now); // Does not double-count an existing interest.
+            Assert.True((await feedbackService.SaveAsync(peer.Id, plan.Id,
+                new(true, null, true, AttendanceOutcome.WithKseMatchCompany, 4, 5, null, 0, Guid.NewGuid()))).Success);
+            var report = await File.ReadAllTextAsync(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../scripts/database/09-feedback-metrics.sql")));
+            report = report.Split("-- Outcome distribution", StringSplitOptions.None)[0]
+                .Replace("WHERE NOT u.\"IsDisabled\"", $"WHERE e.\"Id\" IN ('{plan.Id:D}', '{sharedOnly.Id:D}') AND NOT u.\"IsDisabled\"");
+            await using (var reporting = new NpgsqlConnection(connection))
+            {
+                await reporting.OpenAsync();
+                await using var query = new NpgsqlCommand(report, reporting);
+                await using var rows = await query.ExecuteReaderAsync();
+                Assert.True(await rows.ReadAsync());
+                Assert.Equal(2L, rows.GetInt64(0)); Assert.Equal(1L, rows.GetInt64(1));
+                Assert.Equal(50m, rows.GetDecimal(2)); Assert.Equal(1L, rows.GetInt64(3)); Assert.Equal(100m, rows.GetDecimal(4));
+            }
             await posts.SetTourSeenAsync(user.Id); Assert.Equal(1, (await store.GetUserAsync(user.Id))!.TourVersion);
             var ownPlanId = plan.Id; plan.Id = item.Id;
-            Assert.False(await posts.SavePostAsync(plan, 0, null, false));
+            Assert.False((await posts.SavePostAsync(plan, 0, null, false)).Saved);
             await store.DeleteUserAsync(user.Id);
             Assert.Empty(await db.EventPosters.ToListAsync());
             Assert.Null(await store.GetEventAsync(ownPlanId));

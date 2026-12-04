@@ -12,7 +12,7 @@ public sealed class ParticipationAndCheckInTests
         return await browser.PostAsync(path, new FormUrlEncodedContent(values));
     }
     private static async Task Publish(HttpClient browser) => Assert.Equal(HttpStatusCode.Redirect, (await Post(browser, "/profile", new()
-        { ["DisplayName"] = "Poster", ["SlackMemberId"] = "U012ABCDEF", ["Publish"] = "true" })).StatusCode);
+        { ["DisplayName"] = "Poster", ["Publish"] = "true" })).StatusCode);
     private static Dictionary<string, string> Plan(Guid id, bool interested) => new()
     {
         ["PostId"] = id.ToString(), ["Revision"] = "0", ["Title"] = "A shared announcement", ["Description"] = "A concert to consider",
@@ -25,7 +25,7 @@ public sealed class ParticipationAndCheckInTests
     public async Task CreatorParticipationIsExplicitAndControlsFeedbackEligibility(bool interested)
     {
         var store = new MemoryEventFlowStore(); using var factory = new LoginWebFactory { EventStore = store };
-        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser); await Publish(browser);
+        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser, savedSlack: "U012ABCDEF"); await Publish(browser);
         var id = Guid.NewGuid();
         Assert.Equal(HttpStatusCode.Redirect, (await Post(browser, "/events/new", Plan(id, interested))).StatusCode);
         var actor = Assert.Single(store.Users.Values);
@@ -69,7 +69,7 @@ public sealed class ParticipationAndCheckInTests
     public async Task PostingUsesExplicit24HourKyivTime(string time, bool valid)
     {
         var store = new MemoryEventFlowStore(); using var factory = new LoginWebFactory { EventStore = store };
-        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser); await Publish(browser);
+        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser, savedSlack: "U012ABCDEF"); await Publish(browser);
         var id = Guid.NewGuid(); var values = Plan(id, false); values["DecideTime"] = "false";
         values["StartDate"] = $"{factory.Clock.GetUtcNow().Year + 1}-01-15"; values["StartTime"] = time;
         var response = await Post(browser, "/events/new", values);

@@ -14,11 +14,11 @@ public sealed class UnicodeTextTests
     public async Task UkrainianProfileAndMultipartEventSurviveSaveEditAndHtmlRendering(bool partCharsetHeader)
     {
         var store = new MemoryEventFlowStore(); using var factory = new LoginWebFactory { EventStore = store };
-        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser);
+        using var browser = factory.Browser(); await LoginFlowTests.CompleteLogin(factory, browser, savedSlack: "U012ABCDEF");
         const string name = "Анна Їжакевич — Ґанна";
         var token = await LoginFlowTests.AntiforgeryToken(browser, "/profile");
         Assert.Equal(HttpStatusCode.Redirect, (await browser.PostAsync("/profile", new FormUrlEncodedContent(new Dictionary<string,string>
-            { ["__RequestVerificationToken"] = token, ["DisplayName"] = name, ["SlackMemberId"] = "U012ABCDEF", ["Publish"] = "true" }))).StatusCode);
+            { ["__RequestVerificationToken"] = token, ["DisplayName"] = name, ["Publish"] = "true" }))).StatusCode);
         var actor = Assert.Single(store.Users.Values); Assert.Equal(name, actor.DisplayName);
         Assert.Contains(name, WebUtility.HtmlDecode(await browser.GetStringAsync("/profile")));
         var id = Guid.NewGuid();

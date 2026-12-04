@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Claims;
 using KSEMatch.Application.Services;
 using KSEMatch.Application.Settings;
@@ -12,13 +11,12 @@ namespace KSEMatch.Infrastructure.Authentication;
 
 public sealed class SlackAuthenticationEvents(
     EventFlowSettings workspace, IOptions<KseAccessSettings> access,
-    IOptions<SlackLoginOptions> settings, IOptions<DatabaseSettings> database, TimeProvider clock) : OpenIdConnectEvents
+    IOptions<SlackLoginOptions> settings, IOptions<DatabaseSettings> database) : OpenIdConnectEvents
 {
     public const string Issuer = "https://slack.com";
     public const string TeamClaim = "https://slack.com/team_id";
     public const string MemberClaim = "https://slack.com/user_id";
     public const string LinkUserItem = "slack-link-user";
-    public const string NewAccountItem = "slack-new-account";
 
     public override Task RedirectToIdentityProvider(RedirectContext context)
     {
@@ -29,7 +27,11 @@ public sealed class SlackAuthenticationEvents(
     public override async Task TicketReceived(TicketReceivedContext context)
     {
         var principal = context.Principal!;
-        var linking = context.Properties!.Items.TryGetValue(LinkUserItem, out var linkUser);
+        if (!context.Properties!.Items.TryGetValue(LinkUserItem, out var linkUser))
+        {
+            Redirect(context, "/login");
+            return;
+        }
         var team = principal.FindFirstValue(TeamClaim);
         var member = principal.FindFirstValue(MemberClaim) ?? principal.FindFirstValue("sub");
         var email = principal.FindFirstValue("email");
@@ -40,40 +42,19 @@ public sealed class SlackAuthenticationEvents(
             !bool.TryParse(principal.FindFirstValue("email_verified"), out var verified) || !verified ||
             !HasKseEmail(email, access.Value.AllowedEmailDomain))
         {
-            Redirect(context, linking ? "/profile?slack=ineligible" : "/login?slack=ineligible");
+            Redirect(context, "/profile?slack=ineligible");
             return;
         }
 
         var store = context.HttpContext.RequestServices.GetRequiredService<IEventFlowStore>();
-        if (linking)
-        {
-            var current = (await context.HttpContext.AuthenticateAsync(AuthenticationDefaults.SessionScheme)).Principal;
-            var linked = Guid.TryParse(linkUser, out var id) &&
-                current?.FindFirstValue(AuthenticationDefaults.UserIdClaim) == linkUser &&
-                string.Equals(current.FindFirstValue("email"), email, StringComparison.OrdinalIgnoreCase) &&
-                int.TryParse(current.FindFirstValue(AuthenticationDefaults.SessionVersionClaim), out var version) &&
-                await store.LinkSlackAsync(id, version, team!, member!, ct);
-            var returnPath = context.ReturnUri == "/profile?forPosting=true" ? context.ReturnUri + "&" : "/profile?";
-            Redirect(context, returnPath + "slack=" + (linked ? "connected" : "link-failed"));
-            return;
-        }
-
-        var user = context.Properties.Items.ContainsKey(NewAccountItem)
-            ? await store.GetOrCreateSlackUserAsync(team!, member!, clock.GetUtcNow(), ct)
-            : await store.GetSlackUserAsync(team!, member!, ct);
-        if (user is null || user.IsDisabled)
-        {
-            Redirect(context, user is null ? "/login?slack=unlinked" : "/login?slack=failed");
-            return;
-        }
-
-        context.Principal = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim("email", email!), new Claim("sub", member!), new Claim(TeamClaim, team!),
-            new Claim(AuthenticationDefaults.UserIdClaim, user.Id.ToString()),
-            new Claim(AuthenticationDefaults.SessionVersionClaim, user.SessionVersion.ToString(CultureInfo.InvariantCulture))
-        ], AuthenticationDefaults.SlackScheme, "email", "role"));
-        context.ReturnUri = user.IsPublished ? "/account" : "/profile";
+        var current = (await context.HttpContext.AuthenticateAsync(AuthenticationDefaults.SessionScheme)).Principal;
+        var linked = Guid.TryParse(linkUser, out var id) &&
+            current?.FindFirstValue(AuthenticationDefaults.UserIdClaim) == linkUser &&
+            string.Equals(current.FindFirstValue("email"), email, StringComparison.OrdinalIgnoreCase) &&
+            int.TryParse(current.FindFirstValue(AuthenticationDefaults.SessionVersionClaim), out var version) &&
+            await store.LinkSlackAsync(id, version, team!, member!, ct);
+        var returnPath = context.ReturnUri == "/profile?forPosting=true" ? context.ReturnUri + "&" : "/profile?";
+        Redirect(context, returnPath + "slack=" + (linked ? "connected" : "link-failed"));
     }
 
     internal static bool HasKseEmail(string? email, string domain) =>
@@ -84,7 +65,7 @@ public sealed class SlackAuthenticationEvents(
     {
         context.HandleResponse();
         context.Response.Redirect(context.Properties?.Items.ContainsKey(LinkUserItem) == true
-            ? "/profile?slack=link-failed" : "/login?slack=failed");
+            ? "/profile?slack=link-failed" : "/login");
         return Task.CompletedTask;
     }
 

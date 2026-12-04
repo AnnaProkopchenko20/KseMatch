@@ -28,11 +28,11 @@ public sealed class AnalyticsEventFlowService(IEventFlowService inner, IProductA
 
 public sealed class AnalyticsProfileService(IProfileService inner, IProductAnalytics analytics, TimeProvider clock) : IProfileService
 {
-    public async Task<FlowResult> SaveAsync(Guid actorId, ProfileInput input, CancellationToken ct = default)
+    public async Task<FlowResult> SaveAsync(Guid actorId, string displayName, bool publish, CancellationToken ct = default)
     {
-        var result = await inner.SaveAsync(actorId, input, ct);
+        var result = await inner.SaveAsync(actorId, displayName, publish, ct);
         if (result.Success)
-            analytics.TryCapture(new(ProductEvent.ProfileSaved, actorId, clock.GetUtcNow(), Published: input.Publish));
+            analytics.TryCapture(new(ProductEvent.ProfileSaved, actorId, clock.GetUtcNow(), Published: publish));
         return result;
     }
 }

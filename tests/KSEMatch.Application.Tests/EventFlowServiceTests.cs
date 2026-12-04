@@ -27,7 +27,8 @@ public sealed class EventFlowServiceTests
     [InlineData("Good name", "U012ABCDEF/redirect")]
     public async Task InvalidProfileIsNotSaved(string name, string member)
     {
-        var result = await new ProfileService(store, settings, Clock).SaveAsync(user.Id, new(name, member, true));
+        user.SlackMemberId = member;
+        var result = await new ProfileService(store, settings, Clock).SaveAsync(user.Id, name, true);
         Assert.False(result.Success); Assert.Equal("Student", user.DisplayName);
     }
 
@@ -35,7 +36,7 @@ public sealed class EventFlowServiceTests
     public async Task ProfileNormalisesInputAndCanWithdrawVisibility()
     {
         store.Interests[(user.Id, item.Id)] = new() { UserId = user.Id, EventId = item.Id, IsActive = true };
-        var result = await new ProfileService(store, settings, Clock).SaveAsync(user.Id, new("  New name  ", " U012ABCDEF ", false));
+        var result = await new ProfileService(store, settings, Clock).SaveAsync(user.Id, "  New name  ", false);
         Assert.True(result.Success); Assert.Equal("New name", user.DisplayName); Assert.False(user.IsPublished);
         Assert.Empty(await store.InterestedPeopleAsync(item.Id));
     }
@@ -67,7 +68,7 @@ public sealed class EventFlowServiceTests
     {
         settings.SlackWorkspaceUrl = "";
         store.Interests[(user.Id, item.Id)] = new() { UserId = user.Id, EventId = item.Id, IsActive = true };
-        Assert.True((await new ProfileService(store, settings, Clock).SaveAsync(user.Id, new("Student", "U012ABCDEF", false))).Success);
+        Assert.True((await new ProfileService(store, settings, Clock).SaveAsync(user.Id, "Student", false)).Success);
         Assert.False(user.IsPublished);
         Assert.False(store.Interests[(user.Id, item.Id)].IsActive);
     }

@@ -12,6 +12,10 @@
             <button class="button button-secondary" type="submit">Connect Slack</button>
         </form>
     }
+    else if (!Model.SlackConnected)
+    {
+        <p class="notice">Slack connection is currently unavailable.</p>
+    }
     <form method="post" accept-charset="UTF-8" class="flow-form">
         <input asp-for="ForPosting" type="hidden" />
         @if (Model.ForPosting) { <p class="notice">Publish your name and Slack contact so people can reach you about your plan. Saving takes you to the posting form.</p> }
@@ -19,26 +23,6 @@
         @if (Model.SlackConnected)
         {
             <p class="caption">KSE Slack connected.</p>
-        }
-        else
-        {
-            <label asp-for="SlackMemberId">KSE Slack member ID</label><input asp-for="SlackMemberId" maxlength="32" required placeholder="U012ABCDEF" autocomplete="off" aria-describedby="slack-help" />
-            <details id="slack-help">
-                <summary>Where do I find my member ID?</summary>
-                <h2 class="small-heading">If you’re on a phone</h2>
-                <ol>
-                    <li>Open <a href="https://slack.com/signin">Sign in to Slack in your browser</a> and select the KSE workspace.</li>
-                    <li>Use <strong>Desktop site</strong> in Chrome or <strong>Request Desktop Website</strong> in Safari. If prompted, choose to continue in the browser.</li>
-                    <li>In the web workspace, open your profile and choose <strong>More (⋯) → Copy member ID</strong>. Return here, paste the ID and save.</li>
-                </ol>
-                <p>If Slack sends you back to the app and you only see <strong>Copy display name</strong>, use the laptop steps or ask someone in the KSE workspace to copy your member ID from your profile and share it privately.</p>
-                <h2 class="small-heading">If you’re on a laptop</h2>
-                <ol>
-                    <li>Open the KSE workspace in the Slack desktop app or browser.</li>
-                    <li>Click your profile picture, then <strong>Profile → More (⋯) → Copy member ID</strong>.</li>
-                    <li>Paste the ID above and save. Open the Slack preview to check it leads to your profile.</li>
-                </ol>
-            </details>
         }
         @if (Model.SlackUrl is not null) { <a class="text-link" href="@Model.SlackUrl" rel="noreferrer">Preview my Slack profile ↗</a> }
         <label class="checkbox-row"><input asp-for="Publish" /> <span>Make my name and Slack contact visible to signed-in KSE members. Joining an event also adds me to its interested list.</span></label>

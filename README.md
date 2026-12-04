@@ -91,6 +91,8 @@ Before deploying the final-feedback release, also apply scripts/database/08-post
 
 Before deploying community posting, apply `scripts/database/11-community-posting.sql` as owner after migration 08. Users can share plans with unlimited interest and optional posters; a short guided tour replaces the need to read a long manual. No extra services, registration or environment variables are required. See [community posting](docs/COMMUNITY_POSTING.md) for release steps, limits and manual checks.
 
+Before deploying date-only event display, apply [migration 13](scripts/database/13-event-scheduled-date.sql) as the database owner. It adds the optional calendar date and fills the confirmed dates for the Garage Sale and F1 viewing. For a fresh database, run it after importing the curated events.
+
 To regenerate migration SQL after an intentional model change:
 
 ```powershell

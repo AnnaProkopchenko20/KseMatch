@@ -22,7 +22,7 @@ The script locks the target rows, checks their IDs, titles, creator-null status 
 ## Schedule limits to resolve separately
 
 - The concert and three stand-up start timestamps remain untouched, as does the seminar's confirmed end.
-- F1 has only 6 December; the garage sale has only 18 December. These are now the first words of their descriptions, but StartsAt stays null because an actual time was not supplied. The current card's structured date can therefore still say to be confirmed. Correct date-only card support needs a separate display/data change; a copy-only SQL script cannot represent a date-only value in a timestamp safely.
+- The [scheduled date migration](../../scripts/database/13-event-scheduled-date.sql) sets F1 to 6 December and the garage sale to 18 December. Both retain an unknown start time.
 - Cinema/rink/exhibition announcements describe screenings/opening periods, not a selected group visit. No artificial group visit time or end is inserted.
 - With this release, events with a known start and no end open feedback at midnight Kyiv time after the start date. Curated events without a start or end still need authorised maintainer confirmation of completion.
 

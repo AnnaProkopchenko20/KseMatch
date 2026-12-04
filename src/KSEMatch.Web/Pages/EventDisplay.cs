@@ -7,8 +7,9 @@ public static class EventDisplay
         ? TimeZoneInfo.ConvertTime(value, Kyiv).ToString("ddd, d MMM yyyy 'at' HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB")) + " (Kyiv)"
         : "To be confirmed";
 
-    public static string Schedule(DateTimeOffset? start, DateTimeOffset? end) => (start, end) switch
+    public static string Schedule(DateTimeOffset? start, DateTimeOffset? end, DateOnly? date = null) => (start, end) switch
     {
+        (null, null) when date is { } day => FormatDay(day) + " · Time to be confirmed",
         (null, null) => "Date and time to be confirmed",
         ({ } begins, null) => When(begins) + "; end time to be confirmed",
         (null, { } ends) => "Start time to be confirmed; ends " + When(ends),
@@ -18,9 +19,12 @@ public static class EventDisplay
     public static string Location(string? location) => string.IsNullOrWhiteSpace(location)
         ? "Location to be confirmed" : location;
 
-    public static string Day(DateTimeOffset? time) => time is { } value
-        ? TimeZoneInfo.ConvertTime(value, Kyiv).ToString("ddd, d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
-        : "Date to be confirmed";
+    public static string Day(DateTimeOffset? time, DateOnly? date = null) => time is { } value
+        ? FormatDay(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(value, Kyiv).DateTime))
+        : date is { } day ? FormatDay(day) : "Date to be confirmed";
+
+    private static string FormatDay(DateOnly day) =>
+        day.ToString("ddd, d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
 
     public static string Hours(DateTimeOffset? start, DateTimeOffset? end)
     {

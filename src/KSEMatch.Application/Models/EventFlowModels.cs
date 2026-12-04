@@ -25,6 +25,7 @@ public sealed class CommunityEvent
     public string SourceUrl { get; set; } = "";
     public string ImagePath { get; set; } = "";
     public DateTimeOffset? StartsAt { get; set; }
+    public DateOnly? ScheduledDate { get; set; }
     public DateTimeOffset? EndsAt { get; set; }
     public DateTimeOffset? OutcomeConfirmedEndedAt { get; set; }
     public bool IsPublished { get; set; }

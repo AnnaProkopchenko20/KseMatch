@@ -50,6 +50,19 @@ public sealed class EventFlowServiceTests
     { settings.SlackWorkspaceUrl = url; Assert.Null(settings.ProfileUrl("U012ABCDEF")); }
 
     [Fact]
+    public void NativeSlackLinkRequiresWorkspaceAndMemberIds()
+    {
+        Assert.Null(settings.AppContactUrl("U012ABCDEF"));
+        settings.SlackWorkspaceId = "T012ABCDEF";
+        Assert.Equal("slack://user?team=T012ABCDEF&id=U012ABCDEF", settings.AppContactUrl("U012ABCDEF"));
+        Assert.Null(settings.AppContactUrl("U012ABCDEF&team=OTHER"));
+        settings.SlackWorkspaceId = "T012ABCDEF&redirect=other";
+        Assert.Null(settings.AppContactUrl("U012ABCDEF"));
+        settings.SlackWorkspaceId = "kse_students";
+        Assert.Null(settings.AppContactUrl("U012ABCDEF"));
+    }
+
+    [Fact]
     public async Task HidingAnExistingProfileDoesNotDependOnSlackConfiguration()
     {
         settings.SlackWorkspaceUrl = "";

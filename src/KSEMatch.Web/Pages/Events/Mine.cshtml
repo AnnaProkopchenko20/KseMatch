@@ -2,7 +2,7 @@
 @model KSEMatch.Web.Pages.Events.MineModel
 @{ ViewData["Title"] = "My posts"; }
 <section class="flow-section"><div class="container">
-<div class="flow-heading"><div><p class="eyebrow">YOUR PLANS</p><h1>My posts</h1><p>Edit upcoming plans, cancel when plans change, or mark a flexible meetup finished.</p></div><a class="button" href="/events/new">Post a plan</a></div>
+<div class="flow-heading"><div><p class="eyebrow">YOUR PLANS</p><h1>My posts</h1><p>Edit upcoming plans, cancel when plans change, or mark a flexible meetup finished.</p></div><a class="button" href="/events/new">Post an event</a></div>
 <a class="back-link" asp-page="/Events/Index">Back to events</a>
 @if (TempData["Notice"] is string notice) { <p class="notice" role="status">@notice</p> }
 @if (Model.Error is not null) { <p class="notice validation-message" role="alert">@Model.Error</p> }

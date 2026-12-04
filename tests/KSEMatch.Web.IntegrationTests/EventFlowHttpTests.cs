@@ -48,6 +48,30 @@ public sealed class EventFlowHttpTests
         Assert.Contains("class=\"event-facts\"", details);
     }
 
+    [Theory]
+    [InlineData(6, "Sun, 6 Dec 2026")]
+    [InlineData(18, "Fri, 18 Dec 2026")]
+    public async Task DateOnlyEventsShowConfirmedDateAndUnknownTime(int day, string expectedDate)
+    {
+        var store = Sample();
+        var item = store.Events.Values.Single();
+        item.StartsAt = null;
+        item.EndsAt = null;
+        item.ScheduledDate = new DateOnly(2026, 12, day);
+        using var factory = new LoginWebFactory { EventStore = store };
+        using var browser = factory.Browser();
+        await LoginFlowTests.CompleteLogin(factory, browser);
+
+        foreach (var path in new[] { "/events", $"/events/{item.Id}" })
+        {
+            var html = await browser.GetStringAsync(path);
+            Assert.Contains(expectedDate, html);
+            Assert.Contains("Time to be confirmed", html);
+            Assert.DoesNotContain("Date to be confirmed", html);
+            Assert.DoesNotContain("00:00", html);
+        }
+    }
+
     [Fact]
     public async Task TwoPeopleCanPublishJoinAndContactWithoutLeakingEmail()
     {

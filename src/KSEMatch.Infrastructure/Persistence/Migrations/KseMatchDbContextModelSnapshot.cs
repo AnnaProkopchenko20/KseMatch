@@ -65,6 +65,9 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                     b.Property<int>("Revision")
                         .HasColumnType("integer");
 
+                    b.Property<DateOnly?>("ScheduledDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("SourceUrl")
                         .IsRequired()
                         .HasMaxLength(2000)

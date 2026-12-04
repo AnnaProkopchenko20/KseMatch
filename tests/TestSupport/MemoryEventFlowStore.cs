@@ -25,6 +25,11 @@ public sealed class MemoryEventFlowStore : IEventFlowStore, ICommunityPostStore
         return Task.FromResult(user);
     }
     public Task<UserAccount?> GetUserAsync(Guid id, CancellationToken ct = default) { CheckAvailable(); return Task.FromResult(Users.GetValueOrDefault(id)); }
+    public Task SetInterestNotificationEmailAsync(Guid id, string? email, CancellationToken ct = default)
+    {
+        Users[id].InterestNotificationEmail = email;
+        return Task.CompletedTask;
+    }
     public Task<bool> LinkSlackAsync(Guid userId, int sessionVersion, string team, string member, CancellationToken ct = default)
     {
         if (!Users.TryGetValue(userId, out var user) || user.IsDisabled || user.SessionVersion != sessionVersion ||

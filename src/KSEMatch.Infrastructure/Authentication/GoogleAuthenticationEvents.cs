@@ -44,10 +44,14 @@ public sealed class GoogleAuthenticationEvents(
         var provider = context.HttpContext.RequestServices;
         if (provider.GetRequiredService<IOptions<DatabaseSettings>>().Value.IsConfigured)
         {
-            var user = await provider.GetRequiredService<IEventFlowStore>().GetOrCreateUserAsync(
+            var store = provider.GetRequiredService<IEventFlowStore>();
+            var user = await store.GetOrCreateUserAsync(
                 "https://accounts.google.com", context.Principal.FindFirstValue("sub")!,
                 provider.GetRequiredService<TimeProvider>().GetUtcNow(), context.HttpContext.RequestAborted);
             if (user.IsDisabled) { context.Fail("Account disabled."); return; }
+            if (user.InterestNotificationEmail is { } optedInEmail &&
+                !string.Equals(optedInEmail, context.Principal.FindFirstValue("email"), StringComparison.OrdinalIgnoreCase))
+                await store.SetInterestNotificationEmailAsync(user.Id, null, context.HttpContext.RequestAborted);
             claims.Add(new Claim(AuthenticationDefaults.UserIdClaim, user.Id.ToString()));
             claims.Add(new Claim(AuthenticationDefaults.SessionVersionClaim, user.SessionVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }

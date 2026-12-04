@@ -36,6 +36,19 @@
         <button class="button" type="submit">Save profile</button>
     </form>
 </div>
+@if (Model.CanEnableInterestEmails || Model.InterestEmailsOn || TempData.Peek("InterestEmailNotice") is not null)
+{
+    <section class="flow-card profile-account" id="interest-emails" aria-labelledby="interest-emails-heading">
+        <h2 id="interest-emails-heading">Event interest emails</h2>
+        <p>Get one email when someone else first joins an event where you’re the only person interested. We’ll use your verified KSE email address.</p>
+        @if (TempData["InterestEmailNotice"] is string emailNotice) { <p class="notice" role="status">@emailNotice</p> }
+        <form method="post" asp-page-handler="InterestEmail" class="flow-form">
+            <button class="button button-secondary" type="submit" name="receiveInterestEmail" value="@(Model.InterestEmailsOn ? "false" : "true")">
+                @(Model.InterestEmailsOn ? "Turn off event emails" : "Turn on event emails")
+            </button>
+        </form>
+    </section>
+}
 <div class="flow-card profile-account" id="account" aria-labelledby="account-heading">
     <h2 id="account-heading">Account settings</h2>
     <partial name="_AccountControls" />

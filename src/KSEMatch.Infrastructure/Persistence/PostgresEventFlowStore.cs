@@ -19,6 +19,10 @@ public sealed partial class PostgresEventFlowStore(KseMatchDbContext db) : IEven
     public Task<UserAccount?> GetUserAsync(Guid userId, CancellationToken ct = default) =>
         db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == userId, ct);
 
+    public Task SetInterestNotificationEmailAsync(Guid userId, string? email, CancellationToken ct = default) =>
+        db.Users.Where(x => x.Id == userId && !x.IsDisabled)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.InterestNotificationEmail, email), ct);
+
     public async Task<bool> LinkSlackAsync(Guid userId, int sessionVersion, string team, string member, CancellationToken ct = default)
     {
         try
@@ -120,6 +124,7 @@ public sealed partial class PostgresEventFlowStore(KseMatchDbContext db) : IEven
     public async Task<bool> SetInterestAsync(Guid userId, Guid eventId, bool active, DateTimeOffset now, CancellationToken ct = default)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await LockInterestChangesAsync(db, eventId, ct);
         // PostgreSQL resolves concurrent clicks atomically. Unchanged requests produce no metric.
         var changed = active
             ? await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -137,10 +142,36 @@ public sealed partial class PostgresEventFlowStore(KseMatchDbContext db) : IEven
                 """, ct)
             : await db.Interests.Where(x => x.UserId == userId && x.EventId == eventId && x.IsActive)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, false), ct);
-        if (changed > 0) await RecordUsageAsync(userId, eventId, active ? "interest_joined" : "interest_withdrawn", now, ct);
+        if (changed > 0)
+        {
+            if (active) await QueueFirstCompanionEmailAsync(db, userId, eventId, now, ct);
+            await RecordUsageAsync(userId, eventId, active ? "interest_joined" : "interest_withdrawn", now, ct);
+        }
         await transaction.CommitAsync(ct);
         return changed > 0;
     }
+
+    internal static Task LockInterestChangesAsync(KseMatchDbContext db, Guid eventId, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({eventId.ToString()}, 0))", ct);
+
+    internal static Task QueueFirstCompanionEmailAsync(KseMatchDbContext db, Guid joiningUser, Guid eventId,
+        DateTimeOffset now, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            WITH active_people AS (
+                SELECT u."Id", u."InterestNotificationEmail"
+                FROM ksematch."Interests" i
+                JOIN ksematch."Users" u ON u."Id" = i."UserId"
+                WHERE i."EventId" = {eventId} AND i."IsActive" AND u."IsPublished" AND NOT u."IsDisabled"
+            )
+            INSERT INTO ksematch."EventInterestEmails" ("RecipientId", "EventId", "CreatedAt")
+            SELECT p."Id", {eventId}, {now}
+            FROM active_people p
+            WHERE p."Id" <> {joiningUser} AND p."InterestNotificationEmail" IS NOT NULL
+              AND (SELECT COUNT(*) FROM active_people) = 2
+              AND EXISTS (SELECT 1 FROM active_people WHERE "Id" = {joiningUser})
+            ON CONFLICT ("RecipientId", "EventId") DO NOTHING
+            """, ct);
 
     public async Task RecordUsageAsync(Guid userId, Guid? eventId, string action, DateTimeOffset now, CancellationToken ct = default)
     {

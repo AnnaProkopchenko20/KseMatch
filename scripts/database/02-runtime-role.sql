@@ -42,5 +42,11 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ksematch."Users", ksematch."Interests", 
 GRANT SELECT, INSERT ON ksematch."DataProtectionKeys" TO ksematch_app;
 GRANT SELECT, INSERT ON ksematch."AnalyticsDeletionRequests" TO ksematch_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ksematch."FeedbackPromptStates" TO ksematch_app;
+DO $grant$
+BEGIN
+    IF to_regclass('ksematch."EventInterestEmails"') IS NOT NULL THEN
+        GRANT SELECT, INSERT, UPDATE ("AttemptedAt") ON ksematch."EventInterestEmails" TO ksematch_app;
+    END IF;
+END $grant$;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ksematch TO ksematch_app;
 -- No schema CREATE, curated-event editing, event DELETE, migration-history editing, or key deletion grants.

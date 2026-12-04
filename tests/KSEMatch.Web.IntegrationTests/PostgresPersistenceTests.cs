@@ -152,7 +152,17 @@ public sealed class PostgresPersistenceTests
             Assert.True(unchanged.Saved); Assert.Null(unchanged.InterestChangedTo);
             var peer = await store.GetOrCreateUserAsync("https://accounts.google.com", "post-participant", now);
             await store.SaveProfileAsync(peer.Id, new("Peer", "U112ABCDEF", true), now);
+            await store.SetInterestNotificationEmailAsync(user.Id, "first@kse.org.ua");
+            await store.SetInterestNotificationEmailAsync(peer.Id, "second@kse.org.ua");
+            Task<Guid[]> EmailRecipients() => db.Database.SqlQuery<Guid>($"""
+                SELECT "RecipientId" AS "Value" FROM ksematch."EventInterestEmails" WHERE "EventId" = {plan.Id}
+                """).ToArrayAsync();
+            Assert.Empty(await EmailRecipients());
             Assert.True(await store.SetInterestAsync(peer.Id, plan.Id, true, now));
+            Assert.Equal(user.Id, Assert.Single(await EmailRecipients()));
+            Assert.True(await store.SetInterestAsync(peer.Id, plan.Id, false, now));
+            Assert.True(await store.SetInterestAsync(peer.Id, plan.Id, true, now));
+            Assert.Equal(user.Id, Assert.Single(await EmailRecipients()));
             Assert.True(await posts.ActOnPostAsync(user.Id, plan.Id, Application.Models.PostAction.Finish, 4, now));
             Assert.False(await posts.ActOnPostAsync(user.Id, plan.Id, Application.Models.PostAction.Cancel, 4, now));
             Assert.Contains(await store.PendingFeedbackAsync(user.Id, now), e => e.Id == plan.Id);

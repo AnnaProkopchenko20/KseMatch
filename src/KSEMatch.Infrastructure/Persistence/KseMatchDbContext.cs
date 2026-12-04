@@ -14,6 +14,7 @@ public sealed class KseMatchDbContext(DbContextOptions<KseMatchDbContext> option
     public DbSet<AnalyticsDeletionRequest> AnalyticsDeletionRequests => Set<AnalyticsDeletionRequest>();
     public DbSet<FeedbackPromptState> FeedbackPromptStates => Set<FeedbackPromptState>();
     public DbSet<EventPoster> EventPosters => Set<EventPoster>();
+    internal DbSet<EventInterestEmail> EventInterestEmails => Set<EventInterestEmail>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -29,6 +30,15 @@ public sealed class KseMatchDbContext(DbContextOptions<KseMatchDbContext> option
             b.Property(x => x.GoogleSubject).HasMaxLength(255);
             b.Property(x => x.DisplayName).HasMaxLength(80);
             b.Property(x => x.SlackMemberId).HasMaxLength(32);
+            b.Property(x => x.InterestNotificationEmail).HasMaxLength(254);
+        });
+        model.Entity<EventInterestEmail>(b =>
+        {
+            b.ToTable("EventInterestEmails");
+            b.HasKey(x => new { x.RecipientId, x.EventId });
+            b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.RecipientId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<CommunityEvent>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(x => x.CreatedAt).HasFilter("\"AttemptedAt\" IS NULL");
         });
         model.Entity<CommunityEvent>(b =>
         {

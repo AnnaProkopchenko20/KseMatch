@@ -294,6 +294,10 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<string>("InterestNotificationEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
                     b.Property<bool>("IsDisabled")
                         .HasColumnType("boolean");
 
@@ -347,6 +351,30 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                     b.HasIndex("RequestedAt");
 
                     b.ToTable("AnalyticsDeletionRequests", "ksematch");
+                });
+
+            modelBuilder.Entity("KSEMatch.Infrastructure.Persistence.EventInterestEmail", b =>
+                {
+                    b.Property<Guid>("RecipientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("AttemptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("RecipientId", "EventId");
+
+                    b.HasIndex("CreatedAt")
+                        .HasFilter("\"AttemptedAt\" IS NULL");
+
+                    b.HasIndex("EventId");
+
+                    b.ToTable("EventInterestEmails", "ksematch");
                 });
 
             modelBuilder.Entity("KSEMatch.Infrastructure.Persistence.StoredProtectionKey", b =>
@@ -443,6 +471,21 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                     b.HasOne("KSEMatch.Application.Models.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KSEMatch.Infrastructure.Persistence.EventInterestEmail", b =>
+                {
+                    b.HasOne("KSEMatch.Application.Models.CommunityEvent", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KSEMatch.Application.Models.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("RecipientId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

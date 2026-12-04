@@ -97,6 +97,8 @@ Before deploying the Slack account code, apply [migration 14](scripts/database/1
 
 Before deploying event search and filters, apply [migration 15](scripts/database/15-event-categories.sql) as the database owner. It adds optional interest categories, classifies the existing curated events, and grants the runtime role permission to save the category on member posts.
 
+Before deploying event interest emails, apply [migration 17](scripts/database/17-event-interest-emails.sql) as the database owner, even with sending disabled. Configure `Email__BrevoApiKey`, `Email__FromAddress`, and `Email__FromName` in Render. Set `Email__Enabled=true` only after testing the verified sender with a real delivery to your own KSE mailbox. Members opt in from My profile. The first join that increases the visible interested list from one person to two queues an email for the original participant if they opted in. The queue has a unique entry per recipient and event. The worker claims each entry once to avoid retrying ambiguous provider responses. A rejected or interrupted attempt can therefore result in a missed email.
+
 To regenerate migration SQL after an intentional model change:
 
 ```powershell

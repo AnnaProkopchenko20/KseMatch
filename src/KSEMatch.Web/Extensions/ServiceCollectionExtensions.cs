@@ -36,6 +36,17 @@ public static class ServiceCollectionExtensions
                     site.PublicOrigin = "https://localhost:7147";
             }).ValidateOnStart();
         services.AddSingleton<IValidateOptions<SiteOptions>, SiteOptionsValidator>();
+        services.AddOptions<InterestEmailOptions>().BindConfiguration("Email")
+            .Validate(options => !options.Enabled || (!string.IsNullOrWhiteSpace(options.BrevoApiKey) &&
+                InterestEmailOptions.IsEmailAddress(options.FromAddress) && !string.IsNullOrWhiteSpace(options.FromName)),
+                "Set Email:BrevoApiKey, Email:FromAddress, and Email:FromName before enabling interest email.")
+            .ValidateOnStart();
+        services.AddHttpClient("BrevoInterestEmail", client => client.Timeout = TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddHostedService(sp => new KSEMatch.Infrastructure.Notifications.InterestEmailSender(
+            sp.GetRequiredService<IServiceScopeFactory>(), sp.GetRequiredService<IHttpClientFactory>(),
+            sp.GetRequiredService<IOptions<InterestEmailOptions>>(), new Uri(sp.GetRequiredService<IOptions<SiteOptions>>().Value.PublicOrigin),
+            sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<KSEMatch.Infrastructure.Notifications.InterestEmailSender>>()));
         services.AddScoped<KSEMatch.Web.Filters.ProductAnalyticsPageFilter>();
         services.AddRazorPages(options =>
         {

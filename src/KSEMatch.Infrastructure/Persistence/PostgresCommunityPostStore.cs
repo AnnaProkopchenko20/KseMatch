@@ -9,6 +9,8 @@ public sealed class PostgresCommunityPostStore(KseMatchDbContext db) : ICommunit
     public async Task<PostWriteResult> SavePostAsync(CommunityEvent value, int expectedRevision, ProcessedPoster? poster, bool removePoster, CancellationToken ct = default, bool? creatorInterested = null)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (creatorInterested is not null)
+            await PostgresEventFlowStore.LockInterestChangesAsync(db, value.Id, ct);
         var imagePath = poster is null ? "" : $"/events/{value.Id:D}/poster?v={value.Revision}";
         var changed = await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO ksematch."Events" ("Id", "CreatorId", "Title", "Description", "Category", "Location", "SourceUrl", "ImagePath", "StartsAt", "EndsAt",
@@ -49,6 +51,8 @@ public sealed class PostgresCommunityPostStore(KseMatchDbContext db) : ICommunit
                     .ExecuteUpdateAsync(s => s.SetProperty(i => i.IsActive, false), ct);
             if (interestWrites > 0)
             {
+                if (wantsToGo)
+                    await PostgresEventFlowStore.QueueFirstCompanionEmailAsync(db, value.CreatorId!.Value, value.Id, value.UpdatedAt!.Value, ct);
                 interestChanged = wantsToGo;
                 var action = wantsToGo ? "interest_joined" : "interest_withdrawn";
                 await db.Database.ExecuteSqlInterpolatedAsync($"""

@@ -7,6 +7,7 @@ public interface IEventFlowStore
 {
     Task<UserAccount> GetOrCreateUserAsync(string issuer, string subject, DateTimeOffset now, CancellationToken ct = default);
     Task<UserAccount?> GetUserAsync(Guid userId, CancellationToken ct = default);
+    Task SetInterestNotificationEmailAsync(Guid userId, string? email, CancellationToken ct = default);
     Task<bool> LinkSlackAsync(Guid userId, int sessionVersion, string team, string member, CancellationToken ct = default);
     Task SaveProfileAsync(Guid userId, ProfileInput input, DateTimeOffset now, CancellationToken ct = default);
     Task RevokeSessionsAsync(Guid userId, CancellationToken ct = default);

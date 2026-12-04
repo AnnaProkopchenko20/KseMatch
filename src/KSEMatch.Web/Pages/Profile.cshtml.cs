@@ -18,6 +18,10 @@ public sealed class ProfileModel : EventPageModel
     public string? SlackUrl => HttpContext.RequestServices.GetRequiredService<EventFlowSettings>().ProfileUrl(SlackMemberId);
     public string? Error { get; private set; }
     public bool SlackConnected { get; private set; }
+    public bool InterestEmailsOn { get; private set; }
+    public bool CanEnableInterestEmails => HttpContext.RequestServices.GetRequiredService<IOptions<InterestEmailOptions>>().Value.Enabled &&
+        User.Identity?.AuthenticationType == AuthenticationDefaults.GoogleScheme &&
+        InterestEmailOptions.IsEmailAddress(User.FindFirstValue("email"));
     public bool CanConnectSlack => HttpContext.RequestServices.GetRequiredService<IOptions<SlackLoginOptions>>().Value.IsConfigured &&
         HttpContext.RequestServices.GetRequiredService<EventFlowSettings>() is { SlackConfigured: true } settings &&
         EventFlowSettings.ValidWorkspaceId(settings.SlackWorkspaceId);
@@ -35,6 +39,7 @@ public sealed class ProfileModel : EventPageModel
         var user = await Store.GetUserAsync(ActorId, ct);
         if (user is null) return Challenge();
         SlackConnected = user.VerifiedSlackMemberId is not null;
+        InterestEmailsOn = user.InterestNotificationEmail is not null;
         DisplayName = user.DisplayName; SlackMemberId = user.SlackMemberId; Publish = user.IsPublished;
         return Page();
     }
@@ -45,6 +50,7 @@ public sealed class ProfileModel : EventPageModel
         var user = await Store.GetUserAsync(ActorId, ct);
         if (user is null) return Challenge();
         SlackConnected = user.VerifiedSlackMemberId is not null;
+        InterestEmailsOn = user.InterestNotificationEmail is not null;
         SlackMemberId = user.SlackMemberId;
         if (!ModelState.IsValid) { Error = "Please complete the profile fields."; return Page(); }
         var result = await HttpContext.RequestServices.GetRequiredService<IProfileService>()
@@ -62,5 +68,15 @@ public sealed class ProfileModel : EventPageModel
         var properties = new AuthenticationProperties { RedirectUri = ForPosting ? "/profile?forPosting=true" : "/profile" };
         properties.Items[SlackAuthenticationEvents.LinkUserItem] = User.FindFirstValue(AuthenticationDefaults.UserIdClaim);
         return Challenge(properties, AuthenticationDefaults.SlackScheme);
+    }
+
+    public async Task<IActionResult> OnPostInterestEmailAsync(bool receiveInterestEmail, CancellationToken ct)
+    {
+        if (RequireDatabase() is { } unavailable) return unavailable;
+        if (receiveInterestEmail && !CanEnableInterestEmails) return BadRequest();
+        await Store.SetInterestNotificationEmailAsync(ActorId,
+            receiveInterestEmail ? User.FindFirstValue("email") : null, ct);
+        TempData["InterestEmailNotice"] = receiveInterestEmail ? "Event interest emails are on." : "Event interest emails are off.";
+        return RedirectToPage("/Profile", null, null, "interest-emails");
     }
 }

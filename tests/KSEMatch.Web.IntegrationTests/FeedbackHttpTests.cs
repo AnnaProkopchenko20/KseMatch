@@ -103,6 +103,7 @@ public sealed class FeedbackHttpTests
         var details = await browser.GetStringAsync($"/events/{item.Id}");
         Assert.Contains("class=\"event-feedback-callout\"", details);
         Assert.Contains("Give or update feedback", details);
+        Assert.True(details.IndexOf("class=\"event-feedback-callout\"", StringComparison.Ordinal) < details.IndexOf("class=\"event-facts\"", StringComparison.Ordinal));
     }
 
     [Fact]

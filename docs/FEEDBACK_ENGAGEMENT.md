@@ -4,7 +4,7 @@
 
 - Eligible users see an optional **How did it go?** dialog on their next Events visit. It leads directly to the feedback form or lets them choose **Later (24 hours)**. Escape performs the same snooze. JavaScript limits automatic opening to one prompt per account/tab session, so multiple pending events do not cause a series of popups.
 - The persistent feedback panel now sits above the event tabs/list, shows the pending count and explicitly welcomes negative outcomes: not attending and not finding company both matter.
-- On an ended event, the feedback action is a full-width button with a short explanation. It remains available to submit or update feedback, including after a reminder is dismissed.
+- On an ended event, the feedback panel sits directly below the title, before When / Where and the description. Its button is full-width on phones. It remains available to submit or update feedback, including after a reminder is dismissed.
 - The walkthrough's fifth step is explicitly **Leave feedback after the event**. It explains where to find the form and shows the four attendance outcomes in a clearly labelled, non-editable preview. The preview is available even without pending feedback and cannot save answers. Explicitly starting the tour takes priority over the automatic reminder.
 - The existing past-events tab is labelled **Past events & feedback**.
 

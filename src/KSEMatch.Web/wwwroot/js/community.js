@@ -116,7 +116,7 @@
   const steps = [
     ['Find a plan', 'Browse events and plans shared by the KSE community. Open any card for the full details and poster.', '#event-list'],
     ['Find company', 'On a plan, choose I’m interested to appear on its list. Contact the creator or another interested person through their Slack profile. Interest does not book a place or ticket.', '#event-list'],
-    ['Make yourself reachable', 'Publish your display name and KSE Slack member ID in My profile before joining or posting. Your Google email stays private.', '#my-profile-link'],
+    ['Make yourself reachable', 'Open your profile from the avatar, connect Slack, and publish your display name before joining or posting. Your Google email stays private.', '#my-profile-link'],
     ['Share your own event', 'Post a club event, concert or hangout, with an optional poster. Everyone here can express interest. Manage your plans from My posts.', '#post-plan-link'],
     ['Leave feedback after the event', 'After an event ends, tell us whether you went and found company. Give feedback from the reminder above the events list, the event page, or Past events & feedback. Not going or not finding company is useful feedback too.', document.querySelector('#feedback-reminders') ? '#feedback-reminders' : '#past-events-link']
   ];

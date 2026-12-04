@@ -4,19 +4,7 @@
 <section class="state-section"><div class="container"><div class="state-card">
     <p class="eyebrow">KSE ACCOUNT VERIFIED</p><h1>You're signed in.</h1>
     <div class="identity-box"><span class="field-label">Your signed-in account</span><strong>@Model.Email</strong><span class="caption">Your email is visible only to you on this page.</span></div>
-    @if (Model.EventsAvailable)
-    {
-        <div class="button-row"><a class="button" asp-page="/Events/Index">Browse events</a><a class="button button-secondary" asp-page="/Profile">Edit my profile</a></div>
-        <p class="caption">A normal session lasts up to 12 hours. Remembered sessions last up to seven days. Signing out here keeps you signed in to your sign-in provider.</p>
-        <div class="button-row"><form method="post" asp-page-handler="SignOut"><button class="button button-secondary">Sign out this browser</button></form><form method="post" asp-page-handler="Revoke"><button class="button button-secondary">Sign out all devices</button></form></div>
-        <details class="delete-account"><summary>Delete my KSEMatch account</summary><p>This permanently removes your profile, interests, check-ins and linked usage records. It also deletes all posts and posters you created, including other people's interests, check-ins and feedback attached to those posts. These records cannot be recovered by signing in again.</p><p>Any PostHog analytics removal is queued for the project team and happens separately; a minimal cleanup identifier is retained until removal is verified. It does not delete anything in Google or Slack. Signing in again creates a new blank account.</p>
-        @if (Model.Error is not null) { <p class="notice" role="alert">@Model.Error</p> }
-        <form method="post" asp-page-handler="Delete" class="flow-form"><label for="confirmation">Type DELETE to confirm</label><input id="confirmation" name="confirmation" autocomplete="off" required /><button class="button button-danger">Delete account</button></form></details>
-    }
-    else
-    {
-        <p class="notice">The team is configuring event features. Your sign-in works, but no app profile has been stored.</p>
-        <p class="caption">Without a configured database, session keys remain temporary and a restart signs you out. A normal session lasts up to 12 hours.</p>
-        <form method="post" asp-page-handler="SignOut"><button class="button">Sign out</button></form>
-    }
+    <p class="notice">The team is configuring event features. Your sign-in works, but no app profile has been stored.</p>
+    <p class="caption">Without a configured database, session keys remain temporary and a restart signs you out. A normal session lasts up to 12 hours.</p>
+    <form method="post" asp-page-handler="SignOut"><button class="button">Sign out</button></form>
 </div></div></section>

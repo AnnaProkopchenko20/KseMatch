@@ -127,9 +127,11 @@ public sealed class PostgresPersistenceTests
             await store.RecordUsageAsync(user.Id, item.Id, "event_opened", now);
             // Community writes run through the production PostgreSQL store too.
             var posts = new PostgresCommunityPostStore(db);
-            var plan = new CommunityEvent { Id = Guid.NewGuid(), CreatorId = user.Id, Title = "A flexible plan", Description = "Company welcome",
-                Location = "Decide together", CreatedAt = now, UpdatedAt = now, IsPublished = true, Revision = 1 };
+            var plan = new CommunityEvent { Id = Guid.NewGuid(), CreatorId = user.Id, Title = "Прогулянка Києвом — шукаю компанію", Description = "Зустріч біля кав’ярні. Ї, Є, І, Ґ 💙💛",
+                Location = "Київ, Оболонська набережна", CreatedAt = now, UpdatedAt = now, IsPublished = true, Revision = 1 };
             Assert.True((await posts.SavePostAsync(plan, 0, new([1, 2, 3], "image/webp", 10, 10), false)).Saved);
+            var ukrainian = (await store.GetEventAsync(plan.Id))!;
+            Assert.Equal(plan.Title, ukrainian.Title); Assert.Equal(plan.Description, ukrainian.Description); Assert.Equal(plan.Location, ukrainian.Location);
             Assert.False((await posts.SavePostAsync(plan, 0, null, false)).Saved);
             Assert.NotNull(await posts.GetPosterAsync(plan.Id));
             Assert.False(await store.IsFeedbackParticipantAsync(user.Id, plan.Id));

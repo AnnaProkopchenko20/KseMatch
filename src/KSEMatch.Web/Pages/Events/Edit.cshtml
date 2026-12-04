@@ -7,7 +7,7 @@
 <p>A club meetup, a concert or just hanging out. Share what you want to do.</p>
 <p class="notice">Interest is open to everyone in this KSE space. It does not reserve tickets or confirm attendance.</p>
 @if (Model.Error is not null) { <p class="notice validation-message" role="alert">@Model.Error</p> }
-<form method="post" enctype="multipart/form-data" class="flow-form post-form">
+<form method="post" enctype="multipart/form-data" accept-charset="UTF-8" class="flow-form post-form">
     <input asp-for="PostId" type="hidden" /><input asp-for="Revision" type="hidden" />
     <label asp-for="Title">What do you want to do?</label><input asp-for="Title" maxlength="200" minlength="3" required placeholder="Anyone up for ice skating?" />
     <label asp-for="Description">Tell people about the plan</label><textarea asp-for="Description" rows="5" maxlength="4000" required placeholder="What is it, who might enjoy it, and what should people know?"></textarea>

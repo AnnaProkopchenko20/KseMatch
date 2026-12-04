@@ -9,7 +9,7 @@ Use the SQL Editor as neondb_owner in the intended dev/prod project. Passwords a
 If the optional-details migration was not applied yet, copy/run:
 
 ```powershell
-Get-Content .\scripts\database\05-optional-event-details.sql -Raw | Set-Clipboard
+Get-Content .\scripts\database\05-optional-event-details.sql -Raw -Encoding UTF8 | Set-Clipboard
 ```
 
 It removes the old complete-schedule CHECK and records the new EF migration. Rerunning is safe. The initial migration is not rewritten, and existing rows are retained. Use this generated migration SQL rather than manually dropping a constraint without updating EF history.
@@ -17,7 +17,7 @@ It removes the old complete-schedule CHECK and records the new EF migration. Rer
 To import/publish the Forms announcements, copy/run:
 
 ```powershell
-Get-Content .\scripts\database\03-events-from-forms.sql -Raw | Set-Clipboard
+Get-Content .\scripts\database\03-events-from-forms.sql -Raw -Encoding UTF8 | Set-Clipboard
 ```
 
 This is data-only. It preserves existing text/dates and explicitly republishes non-cancelled source IDs, including earlier drafts. Do not rerun it if you intend to keep one of those source events hidden.
@@ -25,7 +25,7 @@ This is data-only. It preserves existing text/dates and explicitly republishes n
 For the seminar description already stored in Neon, copy/run:
 
 ```powershell
-Get-Content .\scripts\database\06-event-copy-cleanup.sql -Raw | Set-Clipboard
+Get-Content .\scripts\database\06-event-copy-cleanup.sql -Raw -Encoding UTF8 | Set-Clipboard
 ```
 
 This data-only patch removes exactly the requested trailing sentence from the fixed seminar ID. It preserves other manual edits, dates and other events. New inserts already use the cleaned source description.

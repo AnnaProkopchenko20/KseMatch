@@ -86,7 +86,7 @@
     ['Find a plan', 'Browse events and plans shared by the KSE community. Open any card for the full details and poster.', '#event-list'],
     ['Find company', 'On a plan, choose I’m interested to appear on its list. Contact the creator or another interested person through their Slack profile. Interest does not book a place or ticket.', '#event-list'],
     ['Make yourself reachable', 'Publish your display name and KSE Slack member ID in My profile before joining or posting. Your Google email stays private.', '#my-profile-link'],
-    ['Share your own plan', 'Post a club event, concert or hangout, with an optional poster. Everyone here can express interest. Manage your plans from My posts.', '#post-plan-link'],
+    ['Share your own event', 'Post a club event, concert or hangout, with an optional poster. Everyone here can express interest. Manage your plans from My posts.', '#post-plan-link'],
     ['Tell us how it went', 'After a plan ends, a short check-in asks whether you went, found company and enjoyed it. Find it under Past events & check-ins. You can reopen this tour from Show me around.', '#past-events-link']
   ];
   let index = 0;

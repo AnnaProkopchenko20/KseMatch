@@ -96,6 +96,20 @@
     decide.addEventListener('change', sync);
     sync();
   }
+  const nudge = document.querySelector('#feedback-nudge');
+  if (nudge && nudge.showModal) {
+    const later = nudge.querySelector('[data-feedback-later]');
+    nudge.addEventListener('cancel', event => { event.preventDefault(); later.requestSubmit(); });
+    const key = `ksematch.feedbackNudge.v1.${nudge.dataset.actor}`;
+    let shown = false;
+    try { shown = sessionStorage.getItem(key) === 'shown'; } catch { /* The reminder also works with storage blocked. */ }
+    if (nudge.dataset.autoStart === 'true' && !shown) {
+      nudge.showModal();
+      nudge.querySelector('a').focus();
+      // At most one automatic nudge per account/tab session, even with many due events.
+      try { sessionStorage.setItem(key, 'shown'); } catch { /* Keep the visible banner as fallback. */ }
+    }
+  }
   const dialog = document.querySelector('#app-tour');
   const form = document.querySelector('[data-tour-seen]');
   if (!dialog || !form || !dialog.showModal) return;
@@ -104,7 +118,7 @@
     ['Find company', 'On a plan, choose I’m interested to appear on its list. Contact the creator or another interested person through their Slack profile. Interest does not book a place or ticket.', '#event-list'],
     ['Make yourself reachable', 'Publish your display name and KSE Slack member ID in My profile before joining or posting. Your Google email stays private.', '#my-profile-link'],
     ['Share your own event', 'Post a club event, concert or hangout, with an optional poster. Everyone here can express interest. Manage your plans from My posts.', '#post-plan-link'],
-    ['Tell us how it went', 'After a plan ends, a short check-in asks whether you went, found company and enjoyed it. Find it under Past events & check-ins. You can reopen this tour from Show me around.', '#past-events-link']
+    ['Leave feedback after the event', 'After an event ends, tell us whether you went and found company. Give feedback from the reminder above the events list, the event page, or Past events & feedback. Not going or not finding company is useful feedback too.', document.querySelector('#feedback-reminders') ? '#feedback-reminders' : '#past-events-link']
   ];
   let index = 0;
   let opener;
@@ -120,6 +134,8 @@
     const [title, description, selector] = steps[index];
     dialog.querySelector('#tour-title').textContent = title;
     dialog.querySelector('#tour-description').textContent = description;
+    const feedbackPreview = dialog.querySelector('[data-tour-feedback-preview]');
+    if (feedbackPreview) feedbackPreview.hidden = index !== steps.length - 1;
     dialog.querySelector('[data-tour-progress]').textContent = `STEP ${index + 1} OF ${steps.length}`;
     back.disabled = index === 0;
     next.textContent = index === steps.length - 1 ? 'Finish' : 'Next';

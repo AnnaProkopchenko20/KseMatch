@@ -44,6 +44,12 @@
         }
         </ul>
         <p class="caption">Slack contacts are provided by members. A contact click does not send a message.</p>
-        @if (Model.CanCheckIn) { <a class="text-link" asp-page="/Events/CheckIn" asp-route-id="@Model.Event.Id">@(Model.FeedbackOpen ? "Give or update feedback" : "Update plans") →</a> }
+        @if (Model.CanCheckIn)
+        {
+            if (Model.FeedbackOpen)
+            { <section class="event-feedback-callout"><h3>How did it go?</h3><p>Tell us what happened, even if you did not go or did not find company.</p><a class="button" asp-page="/Events/CheckIn" asp-route-id="@Model.Event.Id">Give or update feedback</a></section> }
+            else
+            { <a class="text-link" asp-page="/Events/CheckIn" asp-route-id="@Model.Event.Id">Update plans &#8594;</a> }
+        }
     </aside></div>
 </div></section>

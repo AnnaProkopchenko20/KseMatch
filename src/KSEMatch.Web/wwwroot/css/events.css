@@ -133,6 +133,27 @@ summary { cursor:pointer; color:#2947b7; font-weight:600; }
 /* Personal feedback stays usable with CSS only; the server validates every branch. */
 .feedback-reminders { margin:0 0 32px; padding:24px; border:1px solid #c9d5ed; border-radius:20px; background:#f1f5ff; }
 .feedback-reminders h2 { margin-top:0; font-size:24px; color:#152c60; }
+.feedback-reminder-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:12px; }
+.feedback-reminder-heading .eyebrow { margin-bottom:8px; }
+.feedback-count { padding:5px 11px; border-radius:20px; background:#fff; color:#264c91; font-size:13px; font-weight:600; }
+.feedback-nudge { width:min(460px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; padding:30px; border:1px solid #cdd9ec; border-radius:22px; background:#fff; color:#182230; box-shadow:0 20px 70px #152e5133; }
+.feedback-nudge::backdrop { background:#172b4d55; }
+.feedback-nudge h2 { font-size:30px; margin:10px 0 12px; }
+.feedback-nudge-event { font-size:20px; font-weight:650; color:#234477; margin:0 0 16px; overflow-wrap:anywhere; }
+.feedback-nudge p { line-height:1.6; }
+.feedback-nudge-primary { display:flex; width:100%; margin:24px 0 12px; }
+.feedback-nudge form { margin:0; }
+.feedback-nudge form .button { width:100%; }
+.feedback-nudge .caption { margin-top:18px; font-size:13px; }
+.event-feedback-callout { border-top:1px solid #dce2ef; margin-top:24px; padding-top:22px; }
+.event-feedback-callout h3 { margin:0 0 10px; }
+.event-feedback-callout p { margin-bottom:18px; font-size:15px; }
+.event-feedback-callout .button { width:100%; }
+.tour-feedback-preview { margin:18px 0; padding:16px; border:1px solid #d6e0f1; background:#f7f9fe; border-radius:12px; }
+.app-tour .tour-feedback-preview .caption { font-size:12px; }
+.tour-feedback-preview strong { display:block; margin-top:9px; font-size:15px; }
+.tour-feedback-preview ul { padding-left:20px; margin:12px 0; font-size:14px; line-height:1.65; color:#405372; }
+@media(max-width:420px) { .feedback-nudge { padding:24px; } .feedback-nudge h2 { font-size:27px; } }
 .feedback-prompt-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:18px; margin:20px 0; }
 .feedback-prompt { min-width:0; padding:20px; border:1px solid #c5d0e4; border-radius:16px; background:#fff; }
 .feedback-prompt h3 { margin:0 0 12px; overflow-wrap:anywhere; font-size:21px; color:#142950; }

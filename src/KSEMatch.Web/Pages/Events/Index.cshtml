@@ -6,24 +6,20 @@
         <div><p class="eyebrow">KSE COMMUNITY</p><h1>@(Model.Past ? "Past events" : "Find your next event")</h1><p>Find something worth going to. Meet someone to go with.</p></div>
         <div class="button-row"><a class="button" href="/events/new" id="post-plan-link">Post an event</a><a class="button button-secondary" asp-page="/Events/Mine">My posts</a><a class="button button-secondary" asp-page="/Profile" id="my-profile-link">My profile</a></div>
     </div>
-    <nav class="flow-tabs" aria-label="Event dates">
-        <a class="@(Model.Past ? "" : "selected")" asp-page="/Events/Index" aria-current="@(Model.Past ? null : "page")">Upcoming</a>
-        <a class="@(Model.Past ? "selected" : "")" asp-page="/Events/Index" asp-route-past="true" aria-current="@(Model.Past ? "page" : null)" id="past-events-link">Past events &amp; check-ins</a>
-    </nav>
-    @if (TempData["Notice"] is string notice) { <p class="notice" role="status">@notice</p> }
-    @if (Model.OfferTour)
-    {
-        <aside class="tour-welcome"><div><strong>Find company or share a plan.</strong><p>New here? Get acquainted in five quick steps.</p></div><button type="button" class="button" data-tour-start hidden>Show me around</button><form method="post" asp-page-handler="TourSeen"><button class="button button-secondary">Skip</button></form></aside>
-    }
-    <form method="post" asp-page-handler="TourSeen" data-tour-seen hidden></form>
-    <dialog class="app-tour" id="app-tour" aria-labelledby="tour-title" aria-describedby="tour-description" data-auto-start="@(Model.Tour ? "true" : "false")">
-        <p class="eyebrow" data-tour-progress>GET ACQUAINTED</p><h2 id="tour-title"></h2><p id="tour-description"></p>
-        <p class="caption" data-tour-status role="status"></p><div class="button-row"><button type="button" class="button button-secondary" data-tour-back>Back</button><button type="button" class="button" data-tour-next>Next</button><button type="button" class="button button-secondary" data-tour-skip>Skip tour</button><button type="button" class="button button-secondary" data-tour-close hidden>Close for now</button></div>
-    </dialog>
     @if (Model.PendingFeedback.Count > 0)
     {
-        <section class="feedback-reminders" aria-labelledby="feedback-heading">
-            <h2 id="feedback-heading">How did it go?</h2><p>Your experience helps us make finding company easier.</p>
+        var firstPending = Model.PendingFeedback[0];
+        <dialog class="feedback-nudge" id="feedback-nudge" aria-labelledby="feedback-nudge-title" aria-describedby="feedback-nudge-description" data-auto-start="@(Model.Tour ? "false" : "true")" data-actor="@Model.CurrentUserId">
+            <p class="eyebrow">YOUR EVENT HAS ENDED</p><h2 id="feedback-nudge-title">How did it go?</h2>
+            <p class="feedback-nudge-event">@firstPending.Title</p>
+            <p id="feedback-nudge-description">Did you go, and did you find company? Even if you did not attend, your answer helps us test KSEMatch.</p>
+            <a class="button feedback-nudge-primary" asp-page="/Events/CheckIn" asp-route-id="@firstPending.Id">Give feedback</a>
+            <form method="post" asp-page-handler="Snooze" asp-route-past="@Model.Past" asp-route-allFeedback="@Model.AllFeedback" data-feedback-later><input type="hidden" name="eventId" value="@firstPending.Id" /><button class="button button-secondary">Later (24 hours)</button></form>
+            <p class="caption">Your answers are private to the project team. Ratings and comments are optional.</p>
+        </dialog>
+        <section class="feedback-reminders" id="feedback-reminders" aria-labelledby="feedback-heading">
+            <div class="feedback-reminder-heading"><div><p class="eyebrow">HELP US TEST KSEMATCH</p><h2 id="feedback-heading">How did it go?</h2></div><span class="feedback-count">@Model.PendingFeedback.Count awaiting feedback</span></div>
+            <p>Tell us whether you went and found company. We need your experience even if you did not attend or did not find anyone.</p>
             <div class="feedback-prompt-grid">
             @foreach (var item in Model.PendingFeedback.Take(Model.AllFeedback ? Model.PendingFeedback.Count : 3))
             {
@@ -40,6 +36,25 @@
             { <a class="text-link" asp-page="/Events/Index" asp-route-past="@Model.Past" asp-route-allFeedback="true">See all @Model.PendingFeedback.Count pending feedback forms</a> }
         </section>
     }
+    <nav class="flow-tabs" aria-label="Event dates">
+        <a class="@(Model.Past ? "" : "selected")" asp-page="/Events/Index" aria-current="@(Model.Past ? null : "page")">Upcoming</a>
+        <a class="@(Model.Past ? "selected" : "")" asp-page="/Events/Index" asp-route-past="true" aria-current="@(Model.Past ? "page" : null)" id="past-events-link">Past events &amp; feedback</a>
+    </nav>
+    @if (TempData["Notice"] is string notice) { <p class="notice" role="status">@notice</p> }
+    @if (Model.OfferTour)
+    {
+        <aside class="tour-welcome"><div><strong>Find company or share a plan.</strong><p>New here? Get acquainted in five quick steps.</p></div><button type="button" class="button" data-tour-start hidden>Show me around</button><form method="post" asp-page-handler="TourSeen"><button class="button button-secondary">Skip</button></form></aside>
+    }
+    <form method="post" asp-page-handler="TourSeen" data-tour-seen hidden></form>
+    <dialog class="app-tour" id="app-tour" aria-labelledby="tour-title" aria-describedby="tour-description" data-auto-start="@(Model.Tour ? "true" : "false")">
+        <p class="eyebrow" data-tour-progress>GET ACQUAINTED</p><h2 id="tour-title"></h2><p id="tour-description"></p>
+        <div class="tour-feedback-preview" data-tour-feedback-preview hidden>
+            <p class="caption">FORM PREVIEW &mdash; NOTHING IS SAVED</p><strong>What happened on the day?</strong>
+            <ul><li>I did not attend</li><li>I attended alone</li><li>I attended with KSEMatch company</li><li>I attended with other company</li></ul>
+            <p class="caption">Share what happened even if you did not go. Ratings and comments are optional.</p>
+        </div>
+        <p class="caption" data-tour-status role="status"></p><div class="button-row"><button type="button" class="button button-secondary" data-tour-back>Back</button><button type="button" class="button" data-tour-next>Next</button><button type="button" class="button button-secondary" data-tour-skip>Skip tour</button><button type="button" class="button button-secondary" data-tour-close hidden>Close for now</button></div>
+    </dialog>
     @if (Model.Events.Count == 0)
     { <div class="empty-card"><h2>@(Model.Past ? "No past events yet." : "No upcoming events yet.")</h2><p>Have something in mind? Post an event and find company.</p></div> }
     <div class="event-grid" id="event-list">

@@ -308,12 +308,23 @@ namespace KSEMatch.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<string>("SlackTeamId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<int>("TourVersion")
                         .HasColumnType("integer");
+
+                    b.Property<string>("VerifiedSlackMemberId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("GoogleIssuer", "GoogleSubject")
+                        .IsUnique();
+
+                    b.HasIndex("SlackTeamId", "VerifiedSlackMemberId")
                         .IsUnique();
 
                     b.ToTable("Users", "ksematch");

@@ -27,6 +27,9 @@ public static class DependencyInjection
         services.AddSingleton<IValidateOptions<GoogleLoginOptions>, GoogleLoginOptionsValidator>();
         services.AddSingleton<IConfigureOptions<OpenIdConnectOptions>, ConfigureGoogleOpenIdConnect>();
         services.AddScoped<GoogleAuthenticationEvents>();
+        services.AddOptions<SlackLoginOptions>().BindConfiguration("Authentication:Slack");
+        services.AddSingleton<IConfigureOptions<OpenIdConnectOptions>, ConfigureSlackOpenIdConnect>();
+        services.AddScoped<SlackAuthenticationEvents>();
         services.AddScoped<SessionCookieEvents>();
         var connection = configuration.GetConnectionString("KSEMatch") ?? "";
         var database = new DatabaseSettings { ConnectionString = connection };
@@ -115,7 +118,8 @@ public static class DependencyInjection
             options.ExpireTimeSpan = AuthenticationDefaults.SessionLifetime;
             options.SlidingExpiration = false;
             options.EventsType = typeof(SessionCookieEvents);
-        }).AddOpenIdConnect(AuthenticationDefaults.GoogleScheme, _ => { });
+        }).AddOpenIdConnect(AuthenticationDefaults.GoogleScheme, _ => { })
+            .AddOpenIdConnect(AuthenticationDefaults.SlackScheme, _ => { });
 
         services.AddAuthorization();
         return services;

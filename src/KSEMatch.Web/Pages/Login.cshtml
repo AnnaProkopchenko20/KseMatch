@@ -8,15 +8,24 @@
         <div class="auth-intro"><a class="back-link" asp-page="/Index">← Back to KSEMatch</a><p class="eyebrow">START WITH YOUR COMMUNITY</p><h1>Good company<br />starts here.</h1><p>One KSE Google account. No separate password. A first step toward finding your people at the next event.</p><div class="auth-note"><span class="status-dot" aria-hidden="true"></span><span>Open to KSE accounts<br /><small>Browse events and find people interested in going.</small></span></div></div>
         <div class="auth-card">
             <div class="card-top"><span class="tag tag-live">KSE community</span><a class="close-link" asp-page="/Index" aria-label="Back to home">×</a></div>
-            <h2>Sign in with your<br />KSE Google account</h2>
+            <h2>Sign in to KSEMatch</h2>
+            @if (Model.SlackNotice is { } notice) { <p class="notice" role="status">@notice</p> }
             <p class="card-description">Choose your <strong>@@kse.org.ua</strong> account on Google's sign-in page.</p>
             @if (Model.LoginAvailable)
             {
                 <form method="post" asp-page-handler="Google"><label class="checkbox-row remember-choice"><input asp-for="RememberDevice" /><span>Remember this device for seven days. Use only on a device you trust.</span></label><button class="google-button" type="submit"><img src="~/images/google.svg" alt="" width="20" height="20" /><span>Sign in with Google</span></button></form>
             }
-            else
+            else if (!Model.SlackAvailable)
             {
                 <div class="notice" role="status"><strong>Sign-in is not available yet.</strong><p>Please check back soon. You can still explore what KSEMatch is about.</p></div>
+            }
+            @if (Model.SlackAvailable)
+            {
+                <form method="post" asp-page-handler="Slack" class="button-row">
+                    <button class="button button-secondary" type="submit">Sign in with Slack</button>
+                    <button class="button button-secondary" type="submit" name="newAccount" value="true">Create an account with Slack</button>
+                </form>
+                <p class="caption">Already using KSEMatch with Google? Sign in with Google and connect Slack in My profile first.</p>
             }
             <div class="card-divider"></div>
             <h3 class="small-heading">What happens when you continue?</h3>

@@ -7,6 +7,8 @@ public sealed class UserAccount
     public string GoogleIssuer { get; set; } = "https://accounts.google.com";
     public string DisplayName { get; set; } = "";
     public string SlackMemberId { get; set; } = "";
+    public string? SlackTeamId { get; set; }
+    public string? VerifiedSlackMemberId { get; set; }
     public bool IsPublished { get; set; }
     public bool IsDisabled { get; set; }
     public int SessionVersion { get; set; }
